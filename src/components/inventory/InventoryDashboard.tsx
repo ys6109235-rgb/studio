@@ -30,7 +30,9 @@ import {
   XCircle,
   Clock,
   ClipboardList,
-  SendHorizontal
+  SendHorizontal,
+  ShoppingBag,
+  ExternalLink
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -77,9 +79,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { generateProductExamples } from '@/ai/flows/generate-product-examples';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import Link from 'next/link';
 
 const categoryIcons: Record<string, React.ReactNode> = {
   Construction: <Construction className="w-5 h-5" />,
@@ -214,11 +216,7 @@ export function InventoryDashboard() {
       toast({ title: "خطأ", description: "يرجى إكمال بيانات الطلب", variant: "destructive" });
       return;
     }
-    if (requestQty > selectedProduct.quantity) {
-      toast({ title: "خطأ", description: "الكمية المطلوبة أكبر من المتوفرة", variant: "destructive" });
-      return;
-    }
-
+    
     const requestsRef = collection(firestore, 'requests');
     addDocumentNonBlocking(requestsRef, {
       productId: selectedProduct.id,
@@ -240,6 +238,16 @@ export function InventoryDashboard() {
   const handleApproveRequest = (request: any) => {
     if (!isAdmin) return;
     
+    const product = products?.find(p => p.id === request.productId);
+    if (product && Number(product.quantity) < Number(request.quantity)) {
+      toast({ 
+        title: "نقص مخزون", 
+        description: "الكمية المتاحة غير كافية، يرجى تحويل الطلب للمشتريات", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
     const requestRef = doc(firestore, 'requests', request.id);
     updateDocumentNonBlocking(requestRef, {
       status: 'Approved',
@@ -247,7 +255,6 @@ export function InventoryDashboard() {
     });
 
     const productRef = doc(firestore, 'categories', request.categoryId, 'products', request.productId);
-    const product = products?.find(p => p.id === request.productId);
     if (product) {
       updateDocumentNonBlocking(productRef, {
         quantity: Math.max(0, (Number(product.quantity) || 0) - Number(request.quantity)),
@@ -266,6 +273,34 @@ export function InventoryDashboard() {
       updatedAt: serverTimestamp()
     });
     toast({ title: "تم الرفض", description: "تم رفض طلب الصرف", variant: "destructive" });
+  };
+
+  const handleForwardToProcurement = (request: any) => {
+    if (!isAdmin) return;
+    
+    // 1. تحديث حالة الطلب الأصلي
+    const requestRef = doc(firestore, 'requests', request.id);
+    updateDocumentNonBlocking(requestRef, {
+      status: 'ForwardedToProcurement',
+      updatedAt: serverTimestamp()
+    });
+
+    // 2. إنشاء طلب شراء جديد لمسؤول المشتريات
+    const purchaseRequestsRef = collection(firestore, 'purchase_requests');
+    addDocumentNonBlocking(purchaseRequestsRef, {
+      productName: request.productName,
+      quantity: Number(request.quantity),
+      status: 'Pending',
+      requestId: request.id,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    toast({ 
+      title: "تم التحويل", 
+      description: "تم تحويل الطلب لمسؤول المشتريات لتوفير الكمية الناقصة",
+      variant: "default"
+    });
   };
 
   const handleSeedData = () => {
@@ -319,6 +354,16 @@ export function InventoryDashboard() {
               <span className="truncate">{cat.name}</span>
             </Button>
           ))}
+
+          <div className="my-2 border-t pt-2">
+            <Link href="/procurement">
+              <Button variant="ghost" className="w-full justify-start gap-3 h-12 rounded-xl text-orange-600 hover:bg-orange-50">
+                <ShoppingBag className="w-5 h-5" />
+                <span>إدارة المشتريات</span>
+                <ExternalLink className="w-3 h-3 mr-auto" />
+              </Button>
+            </Link>
+          </div>
         </nav>
 
         <div className="mt-auto space-y-4">
@@ -497,6 +542,7 @@ export function InventoryDashboard() {
                           {request.status === 'Pending' && <Badge className="bg-amber-100 text-amber-700 gap-1"><Clock className="w-3 h-3" /> قيد المراجعة</Badge>}
                           {request.status === 'Approved' && <Badge className="bg-emerald-100 text-emerald-700 gap-1"><CheckCircle2 className="w-3 h-3" /> تم الاعتماد</Badge>}
                           {request.status === 'Rejected' && <Badge className="bg-red-100 text-red-700 gap-1"><XCircle className="w-3 h-3" /> مرفوض</Badge>}
+                          {request.status === 'ForwardedToProcurement' && <Badge className="bg-orange-100 text-orange-700 gap-1"><ShoppingBag className="w-3 h-3" /> حول للمشتريات</Badge>}
                         </div>
                       </TableCell>
                       {isAdmin && (
@@ -505,6 +551,9 @@ export function InventoryDashboard() {
                             <div className="flex items-center justify-center gap-2">
                               <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 gap-1" onClick={() => handleApproveRequest(request)}>
                                 <CheckCircle2 className="w-4 h-4" /> موافقة
+                              </Button>
+                              <Button size="sm" variant="outline" className="text-orange-600 border-orange-200 hover:bg-orange-50 gap-1" onClick={() => handleForwardToProcurement(request)}>
+                                <ShoppingBag className="w-4 h-4" /> شراء
                               </Button>
                               <Button size="sm" variant="destructive" className="gap-1" onClick={() => handleRejectRequest(request)}>
                                 <XCircle className="w-4 h-4" /> رفض
@@ -539,7 +588,7 @@ export function InventoryDashboard() {
               </div>
               <div className="space-y-2 text-right">
                 <Label className="font-bold">الكمية المطلوبة</Label>
-                <Input type="number" min="1" max={selectedProduct?.quantity} value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} />
+                <Input type="number" min="1" value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} />
               </div>
               <div className="space-y-2 text-right">
                 <Label className="font-bold">كود المشروع / اسم الموقع</Label>

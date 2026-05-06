@@ -97,8 +97,23 @@
         "categoryId": { "type": "string" },
         "quantity": { "type": "number" },
         "projectCode": { "type": "string" },
-        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "ForwardedToProcurement"] },
         "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PurchaseRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PurchaseRequest",
+      "type": "object",
+      "description": "يمثل طلب شراء لمسؤول المشتريات.",
+      "properties": {
+        "id": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "InSupply", "Purchased"] },
+        "requestId": { "type": "string", "description": "مرجع لطلب الصرف الأصلي في حال كان التحويل ناتجاً عن نقص مخزون." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -138,6 +153,16 @@
             "$ref": "#/backend/entities/MaterialRequest"
           },
           "description": "Collection for material issue requests from engineers."
+        }
+      },
+      {
+        "path": "/purchase_requests/{purchaseId}",
+        "definition": {
+          "entityName": "PurchaseRequest",
+          "schema": {
+            "$ref": "#/backend/entities/PurchaseRequest"
+          },
+          "description": "Collection for purchase requests managed by the procurement officer."
         }
       }
     ]
