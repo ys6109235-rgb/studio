@@ -19,6 +19,7 @@ import {
 import { 
   useFirestore, 
   useCollection, 
+  useDoc,
   useMemoFirebase,
   useAuth,
   useUser,
@@ -75,6 +76,10 @@ export function InventoryDashboard() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   
+  // جلب بيانات المستخدم لتحديد الصلاحيات بدقة
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: userProfile } = useDoc(userDocRef);
+  
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
@@ -104,7 +109,9 @@ export function InventoryDashboard() {
     }
   }, [user, isUserLoading, auth]);
 
-  const isAdmin = !!user && !user.isAnonymous;
+  // تحديد الصلاحيات بناءً على الدور الوظيفي
+  const userRole = userProfile?.role || 'Guest';
+  const canManageInventory = userRole === 'Admin' || userRole === 'Storekeeper';
 
   const categoriesQuery = useMemoFirebase(() => collection(firestore, 'categories'), [firestore]);
   const { data: categories } = useCollection(categoriesQuery);
@@ -141,7 +148,7 @@ export function InventoryDashboard() {
   };
 
   const handleAddProduct = () => {
-    if (!isAdmin) return;
+    if (!canManageInventory) return;
     if (!newProdName || !formCategoryId || !newProdLocation) {
       toast({ title: "خطأ", description: "يرجى ملء البيانات المطلوبة", variant: "destructive" });
       return;
@@ -179,14 +186,14 @@ export function InventoryDashboard() {
   };
 
   const handleDeleteProduct = (product: any) => {
-    if (!isAdmin) return;
+    if (!canManageInventory) return;
     deleteDocumentNonBlocking(doc(firestore, 'categories', product.categoryId, 'products', product.id));
     createLog('حذف صنف', `قام بحذف الصنف: ${product.name} من موقع ${product.location}`);
     toast({ title: "تم الحذف", description: "تم حذف الصنف بنجاح" });
   };
 
   const handleApproveRequest = (request: any) => {
-    if (!isAdmin) return;
+    if (!canManageInventory) return;
     const product = products?.find(p => p.id === request.productId);
     updateDocumentNonBlocking(doc(firestore, 'requests', request.id), { status: 'Approved', updatedAt: serverTimestamp() });
     if (product) {
@@ -215,7 +222,8 @@ export function InventoryDashboard() {
               <TabsTrigger value="requests" className="rounded-xl px-6 md:px-8">الطلبات</TabsTrigger>
             </TabsList>
           </Tabs>
-          {isAdmin && activeTab === 'inventory' && (
+          {/* إظهار زر الإضافة فقط للمدير وأمين المخزن */}
+          {canManageInventory && activeTab === 'inventory' && (
             <Button onClick={() => setIsAddDialogOpen(true)} className="h-12 rounded-2xl bg-primary hover:bg-primary/90 shadow-lg px-6 gap-2">
               <Plus className="w-5 h-5" /> <span className="hidden sm:inline">إضافة صنف</span>
             </Button>
@@ -329,7 +337,8 @@ export function InventoryDashboard() {
                             <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true); setRequestLocation(product.location);}} variant="outline" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl gap-2 font-bold h-9">
                               <SendHorizontal className="w-4 h-4" /> طلب صرف
                             </Button>
-                            {isAdmin && (
+                            {/* إخفاء زر الحذف عن المهندسين */}
+                            {canManageInventory && (
                               <Button variant="ghost" size="sm" className="text-red-400 opacity-0 group-hover:opacity-100 hover:bg-red-50 rounded-xl" onClick={() => handleDeleteProduct(product)}><Trash2 className="w-4 h-4" /></Button>
                             )}
                           </div>
@@ -366,7 +375,8 @@ export function InventoryDashboard() {
                     <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true); setRequestLocation(product.location);}} className="flex-1 bg-blue-600 rounded-xl h-10 text-xs font-bold gap-2">
                       <SendHorizontal className="w-4 h-4" /> طلب صرف
                     </Button>
-                    {isAdmin && (
+                    {/* إخفاء زر الحذف في الجوال عن المهندسين */}
+                    {canManageInventory && (
                       <Button variant="outline" size="icon" className="text-red-500 border-red-100 rounded-xl h-10 w-10" onClick={() => handleDeleteProduct(product)}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -386,7 +396,7 @@ export function InventoryDashboard() {
                   <TableHead className="text-right font-bold py-6">المادة</TableHead>
                   <TableHead className="text-right font-bold">الكمية</TableHead>
                   <TableHead className="text-right font-bold">الحالة</TableHead>
-                  {isAdmin && <TableHead className="text-center font-bold">الإجراء</TableHead>}
+                  {canManageInventory && <TableHead className="text-center font-bold">الإجراء</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -405,7 +415,7 @@ export function InventoryDashboard() {
                         {request.status === 'Pending' ? "قيد المراجعة" : "تم الاعتماد"}
                       </Badge>
                     </TableCell>
-                    {isAdmin && (
+                    {canManageInventory && (
                       <TableCell className="text-center">
                         {request.status === 'Pending' ? (
                           <Button size="sm" className="bg-emerald-600 rounded-xl" onClick={() => handleApproveRequest(request)}>موافقة</Button>
