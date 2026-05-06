@@ -19,7 +19,8 @@ import {
   MapPin,
   Activity,
   Info,
-  Database
+  Database,
+  CheckCircle2
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -72,6 +73,15 @@ const LOCATIONS = [
   { id: 'loc-main', name: 'المخزن المركزي', type: 'warehouse' },
   { id: 'loc-site-a', name: 'موقع البرج السكني', type: 'site' },
   { id: 'loc-site-b', name: 'موقع مجمع المكاتب', type: 'site' },
+  { id: 'loc-site-c', name: 'موقع البنية التحتية', type: 'site' },
+];
+
+const UNITS = [
+  { id: 'طن', name: 'طن' },
+  { id: 'متر', name: 'متر' },
+  { id: 'سيخ', name: 'سيخ' },
+  { id: 'حبة', name: 'حبة' },
+  { id: 'كيس', name: 'كيس' },
 ];
 
 const DEFAULT_CATEGORIES = [
@@ -91,12 +101,13 @@ export function InventoryDashboard() {
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const [aiSuggestions, setAiSuggestions] = useState<{name: string, description: string}[]>([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Form States
   const [newProdName, setNewProdName] = useState('');
   const [newProdDesc, setNewProdDesc] = useState('');
   const [newProdQty, setNewProdQty] = useState(100);
+  const [newProdUnit, setNewProdUnit] = useState('طن');
   const [newProdLocation, setNewProdLocation] = useState('loc-main');
 
   // Automatic Anonymous Sign-in if not logged in
@@ -106,14 +117,14 @@ export function InventoryDashboard() {
     }
   }, [user, isUserLoading, auth]);
 
-  // Firebase Data - Categories (Only fetch when user is authenticated)
+  // Firebase Data - Categories
   const categoriesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return collection(firestore, 'categories');
   }, [firestore, user]);
   const { data: categories, isLoading: isCatsLoading } = useCollection(categoriesQuery);
 
-  // Firebase Data - Products (Only fetch when user is authenticated)
+  // Firebase Data - Products
   const productsQuery = useMemoFirebase(() => {
     if (!user) return null;
     if (!activeCategoryId) return collectionGroup(firestore, 'products');
@@ -143,7 +154,6 @@ export function InventoryDashboard() {
     setIsAiLoading(true);
     try {
       const result = await generateProductExamples({ categoryName: activeCategory.name });
-      setAiSuggestions(result.productExamples);
       if (result.productExamples.length > 0) {
         setNewProdName(result.productExamples[0].name);
         setNewProdDesc(result.productExamples[0].description);
@@ -169,7 +179,7 @@ export function InventoryDashboard() {
 
   const handleAddProduct = () => {
     if (!newProdName || !activeCategoryId) {
-      toast({ title: "خطأ", description: "يرجى ملء الاسم واختيار تصنيف", variant: "destructive" });
+      toast({ title: "خطأ", description: "يرجى إدخال اسم الخامة واختيار التصنيف المناسب", variant: "destructive" });
       return;
     }
     
@@ -181,16 +191,24 @@ export function InventoryDashboard() {
       name: newProdName,
       description: newProdDesc,
       quantity: Number(newProdQty),
+      unitOfMeasure: newProdUnit,
       categoryId: activeCategoryId,
       projectLocation: newProdLocation,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true });
 
-    toast({ title: "تم الحفظ", description: "جاري إضافة الصنف إلى قاعدة البيانات..." });
+    toast({ 
+      title: "تمت العملية بنجاح", 
+      description: "تمت إضافة الصنف الجديد إلى المخزون بنجاح.",
+      variant: "default",
+    });
+
+    // Reset Form
     setNewProdName('');
     setNewProdDesc('');
     setNewProdQty(100);
+    setIsDialogOpen(false);
   };
 
   const handleUpdateQty = (p: any, delta: number) => {
@@ -204,7 +222,7 @@ export function InventoryDashboard() {
   const handleDeleteProduct = (p: any) => {
     const productRef = doc(firestore, 'categories', p.categoryId, 'products', p.id);
     deleteDocumentNonBlocking(productRef);
-    toast({ title: "تم الحذف", description: "تم حذف الصنف بنجاح" });
+    toast({ title: "تم الحذف", description: "تم حذف الصنف من المخزن." });
   };
 
   const getLocationName = (id: string) => LOCATIONS.find(l => l.id === id)?.name || "غير محدد";
@@ -261,11 +279,11 @@ export function InventoryDashboard() {
 
         <Alert className="bg-blue-50 border-blue-200 mt-auto">
           <Info className="h-4 w-4 text-blue-600" />
-          <AlertTitle className="text-blue-800 text-xs font-bold">إحصائيات فورية</AlertTitle>
+          <AlertTitle className="text-blue-800 text-xs font-bold">إحصائيات المخزن</AlertTitle>
           <AlertDescription className="text-blue-700 text-[10px] leading-tight mt-1">
-            إجمالي المخزون: {stats.totalItems} وحدة عبر {stats.totalProducts} صنفاً.
+            إجمالي الوحدات: {stats.totalItems} وحدة.
             <br />
-            الأصناف المنخفضة: {stats.lowStock}
+            الأصناف تحت حد الطلب: {stats.lowStock}
           </AlertDescription>
         </Alert>
       </aside>
@@ -273,40 +291,43 @@ export function InventoryDashboard() {
       <main className="flex-1 flex flex-col gap-8 min-w-0">
         <header className="flex flex-col items-center justify-center text-center gap-6 py-4">
           <div className="space-y-2">
-            <h2 className="text-3xl font-extrabold text-primary">لوحة التحكم في المخازن</h2>
-            <p className="text-muted-foreground">نظام إدارة مواد التشييد والمعدات المتقدم</p>
+            <h2 className="text-3xl font-extrabold text-primary">إدارة المخزون والمواد</h2>
+            <p className="text-muted-foreground">تتبع مواد البناء والمعدات في كافة المواقع الإنشائية</p>
           </div>
           
           <div className="relative w-full max-w-xl">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input 
               placeholder="ابحث عن خامة، معدة، أو موقع..." 
-              className="pr-12 h-14 bg-white border-primary/20 focus:ring-accent rounded-2xl shadow-lg text-lg"
+              className="pr-12 h-14 bg-white border-primary/20 focus:ring-accent rounded-2xl shadow-lg text-lg text-right"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <Dialog>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button className="bg-emerald-600 hover:bg-emerald-700 text-white text-xl py-8 px-12 rounded-2xl shadow-2xl transition-all hover:scale-105 active:scale-95 gap-4">
                 <Plus className="w-8 h-8" />
                 <span className="font-bold">إضافة صنف جديد</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[600px] rounded-3xl" dir="rtl">
               <DialogHeader>
-                <DialogTitle className="text-2xl text-primary text-right">إضافة صنف إلى المخزون</DialogTitle>
+                <DialogTitle className="text-2xl text-primary text-right flex items-center gap-2">
+                  <Plus className="w-6 h-6 text-emerald-600" />
+                  إضافة صنف جديد للمخزون
+                </DialogTitle>
               </DialogHeader>
-              <div className="space-y-6 py-4">
+              <div className="grid gap-6 py-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2 space-y-2 text-right">
-                    <Label>التصنيف (مطلوب)</Label>
+                    <Label className="text-sm font-bold">التصنيف الرئيسي</Label>
                     <Select onValueChange={setActiveCategoryId} value={activeCategoryId || ''}>
-                      <SelectTrigger dir="rtl">
-                        <SelectValue placeholder="اختر التصنيف" />
+                      <SelectTrigger className="rounded-xl border-primary/20">
+                        <SelectValue placeholder="اختر تصنيف المادة" />
                       </SelectTrigger>
-                      <SelectContent dir="rtl">
+                      <SelectContent>
                         {categories?.map(cat => (
                           <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                         ))}
@@ -315,22 +336,46 @@ export function InventoryDashboard() {
                   </div>
 
                   <div className="md:col-span-2 space-y-2 text-right">
-                    <Label>اسم الخامة / المنتج</Label>
-                    <Input className="text-right" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} placeholder="مثلاً: حديد سابك، أسمنت بورتلاندي..." />
+                    <Label className="text-sm font-bold">اسم الخامة / المنتج</Label>
+                    <Input 
+                      className="text-right rounded-xl border-primary/20" 
+                      value={newProdName} 
+                      onChange={(e) => setNewProdName(e.target.value)} 
+                      placeholder="مثلاً: حديد سابك 12مم" 
+                    />
                   </div>
 
                   <div className="space-y-2 text-right">
-                    <Label>الكمية الحالية</Label>
-                    <Input type="number" className="text-right" value={newProdQty} onChange={(e) => setNewProdQty(Number(e.target.value))} />
+                    <Label className="text-sm font-bold">الكمية المتوفرة</Label>
+                    <Input 
+                      type="number" 
+                      className="text-right rounded-xl border-primary/20" 
+                      value={newProdQty} 
+                      onChange={(e) => setNewProdQty(Number(e.target.value))} 
+                    />
                   </div>
 
                   <div className="space-y-2 text-right">
-                    <Label>الموقع الحالي</Label>
-                    <Select onValueChange={setNewProdLocation} value={newProdLocation}>
-                      <SelectTrigger dir="rtl">
-                        <SelectValue placeholder="اختر الموقع" />
+                    <Label className="text-sm font-bold">وحدة القياس</Label>
+                    <Select onValueChange={setNewProdUnit} value={newProdUnit}>
+                      <SelectTrigger className="rounded-xl border-primary/20">
+                        <SelectValue placeholder="اختر الوحدة" />
                       </SelectTrigger>
-                      <SelectContent dir="rtl">
+                      <SelectContent>
+                        {UNITS.map(unit => (
+                          <SelectItem key={unit.id} value={unit.id}>{unit.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="md:col-span-2 space-y-2 text-right">
+                    <Label className="text-sm font-bold">موقع التخزين الحالي</Label>
+                    <Select onValueChange={setNewProdLocation} value={newProdLocation}>
+                      <SelectTrigger className="rounded-xl border-primary/20">
+                        <SelectValue placeholder="اختر موقع المشروع" />
+                      </SelectTrigger>
+                      <SelectContent>
                         {LOCATIONS.map(loc => (
                           <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
                         ))}
@@ -340,20 +385,33 @@ export function InventoryDashboard() {
 
                   <div className="md:col-span-2 space-y-2 text-right">
                     <div className="flex justify-between items-center mb-1">
-                      <Button variant="ghost" size="sm" onClick={handleGenerateAiSuggestions} disabled={isAiLoading || !activeCategoryId} className="h-8 gap-2 text-xs text-accent hover:text-accent/80">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={handleGenerateAiSuggestions} 
+                        disabled={isAiLoading || !activeCategoryId} 
+                        className="h-8 gap-2 text-xs text-emerald-600 hover:text-emerald-700 bg-emerald-50 rounded-lg"
+                      >
                         {isAiLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                        اقتراح وصف تقني (AI)
+                        توليد وصف تقني (ذكاء اصطناعي)
                       </Button>
-                      <Label>الوصف الفني</Label>
+                      <Label className="text-sm font-bold">المواصفات الفنية</Label>
                     </div>
-                    <Textarea className="text-right h-32" value={newProdDesc} onChange={(e) => setNewProdDesc(e.target.value)} placeholder="أدخل المواصفات الفنية القياسية..." />
+                    <Textarea 
+                      className="text-right h-28 rounded-xl border-primary/20" 
+                      value={newProdDesc} 
+                      onChange={(e) => setNewProdDesc(e.target.value)} 
+                      placeholder="أدخل المواصفات القياسية الهندسية..." 
+                    />
                   </div>
                 </div>
               </div>
-              <DialogFooter className="flex-row-reverse gap-2">
-                <Button onClick={handleAddProduct} className="bg-emerald-600 hover:bg-emerald-700 text-white flex-1">حفظ البيانات</Button>
+              <DialogFooter className="flex-row-reverse gap-3">
+                <Button onClick={handleAddProduct} className="bg-emerald-600 hover:bg-emerald-700 text-white flex-1 h-12 rounded-xl text-lg font-bold">
+                  حفظ في المخزن
+                </Button>
                 <DialogClose asChild>
-                  <Button variant="outline" className="flex-1">إلغاء</Button>
+                  <Button variant="outline" className="flex-1 h-12 rounded-xl">إلغاء</Button>
                 </DialogClose>
               </DialogFooter>
             </DialogContent>
@@ -362,38 +420,49 @@ export function InventoryDashboard() {
 
         {isCatsLoading || isProdsLoading ? (
           <div className="flex justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary/30" />
+            <Loader2 className="w-12 h-12 animate-spin text-primary/30" />
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-slide-up">
             {filteredProducts.map(product => (
-              <Card key={product.id} className="group border-primary/10 hover:border-emerald-500/50 transition-all hover:shadow-2xl rounded-2xl bg-white overflow-hidden flex flex-col">
+              <Card key={product.id} className="group border-primary/10 hover:border-emerald-500/50 transition-all hover:shadow-2xl rounded-2xl bg-white overflow-hidden flex flex-col relative">
                 <CardHeader className="pb-2 text-right">
                   <div className="flex justify-between items-start">
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100" onClick={() => handleDeleteProduct(product)}>
-                      <Trash2 className="w-3.5 h-3.5" />
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive transition-all" 
+                      onClick={() => handleDeleteProduct(product)}
+                    >
+                      <Trash2 className="w-4 h-4" />
                     </Button>
-                    <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-100">
+                    <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-100 px-2 py-1">
                       {categories?.find(c => c.id === product.categoryId)?.name}
                     </Badge>
                   </div>
-                  <CardTitle className="text-xl font-bold mt-2">{product.name}</CardTitle>
-                  <CardDescription className="line-clamp-2 text-xs mt-1 leading-relaxed text-right">
+                  <CardTitle className="text-xl font-bold mt-2 text-primary">{product.name}</CardTitle>
+                  <CardDescription className="line-clamp-2 text-xs mt-1 leading-relaxed text-right text-muted-foreground">
                     {product.description || "لا يوجد وصف تقني مضاف لهذا الصنف."}
                   </CardDescription>
                 </CardHeader>
                 
                 <CardContent className="space-y-4 pt-4 border-t border-dashed mt-auto">
-                  <div className="flex items-center justify-end gap-2 text-[10px] text-muted-foreground">
-                    <span>{getLocationName(product.projectLocation)}</span>
-                    <MapPin className="w-3 h-3 text-emerald-500" />
+                  <div className="flex items-center justify-between text-[11px] font-medium">
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <span>{product.unitOfMeasure || 'وحدة'}</span>
+                      <Layers className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      <span>{getLocationName(product.projectLocation)}</span>
+                      <MapPin className="w-3.5 h-3.5" />
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between p-4 bg-secondary/10 rounded-2xl border border-primary/5">
-                    <Activity className={`w-6 h-6 ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-destructive' : 'text-emerald-500'}`} />
+                  <div className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'bg-destructive/5 border-destructive/20' : 'bg-primary/5 border-primary/5'}`}>
+                    <Activity className={`w-7 h-7 ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-destructive animate-pulse' : 'text-emerald-500'}`} />
                     <div className="flex flex-col text-right">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">الرصيد المتاح</span>
-                      <span className={`text-2xl font-black ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-destructive animate-pulse' : 'text-primary'}`}>
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground">الرصيد المتاح</span>
+                      <span className={`text-2xl font-black ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-destructive' : 'text-primary'}`}>
                         {product.quantity}
                       </span>
                     </div>
@@ -402,19 +471,17 @@ export function InventoryDashboard() {
                   <div className="flex gap-2">
                     <Button 
                       variant="outline" 
-                      className="flex-1 rounded-xl h-10 text-xs hover:bg-emerald-600 hover:text-white transition-colors"
+                      className="flex-1 rounded-xl h-11 text-xs font-bold hover:bg-emerald-600 hover:text-white transition-all border-emerald-100 text-emerald-700"
                       onClick={() => handleUpdateQty(product, 1)}
                     >
-                      توريد
-                      <Plus className="w-3.5 h-3.5 mr-1.5" />
+                      توريد +
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="flex-1 rounded-xl h-10 text-xs hover:bg-destructive hover:text-white transition-colors"
+                      className="flex-1 rounded-xl h-11 text-xs font-bold hover:bg-destructive hover:text-white transition-all border-destructive/10 text-destructive"
                       onClick={() => handleUpdateQty(product, -1)}
                     >
-                      صرف
-                      <TrendingDown className="w-3.5 h-3.5 mr-1.5" />
+                      صرف -
                     </Button>
                   </div>
                 </CardContent>
@@ -423,9 +490,11 @@ export function InventoryDashboard() {
             
             {filteredProducts.length === 0 && (
               <div className="col-span-full py-24 flex flex-col items-center justify-center text-center opacity-40">
-                <Package className="w-20 h-20 mb-4 text-primary" />
-                <p className="text-xl font-medium">لا توجد أصناف حالياً</p>
-                <p className="text-sm">ابدأ بإضافة أول صنف لمخزنك</p>
+                <div className="bg-primary/10 p-6 rounded-full mb-6">
+                  <Package className="w-20 h-20 text-primary" />
+                </div>
+                <p className="text-2xl font-bold text-primary">المخزن فارغ حالياً</p>
+                <p className="text-muted-foreground mt-2">ابدأ بإضافة أول صنف لمشروعك الإنشائي</p>
               </div>
             )}
           </div>
