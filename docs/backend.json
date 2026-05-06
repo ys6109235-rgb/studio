@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Category": {
@@ -83,6 +84,22 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "MaterialRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MaterialRequest",
+      "type": "object",
+      "description": "يمثل طلب صرف مواد من قبل مهندس الموقع.",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "quantity": { "type": "number" },
+        "projectCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -100,7 +117,7 @@
           "schema": {
             "$ref": "#/backend/entities/Category"
           },
-          "description": "Collection for all inventory categories within the construction company. Each document represents a unique category. Access is determined by global user roles. Documents include standard lifecycle fields (createdAt, updatedAt)."
+          "description": "Collection for all inventory categories."
         }
       },
       {
@@ -110,20 +127,19 @@
           "schema": {
             "$ref": "#/backend/entities/Product"
           },
-          "description": "Subcollection for products belonging to a specific category. Each document represents a unique product with its technical specifications, quantity, and AI-generated description. Authorization for products does not rely on parent category attributes, but on global user roles, ensuring Authorization Independence."
+          "description": "Subcollection for products belonging to a specific category."
         }
       },
       {
-        "path": "/app_roles/inventory_manager/{uid}",
+        "path": "/requests/{requestId}",
         "definition": {
-          "entityName": "UserRole",
+          "entityName": "MaterialRequest",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/backend/entities/MaterialRequest"
           },
-          "description": "A collection used for Database Access Control (DBAC). The existence of a document here signifies that the user with the corresponding 'uid' has the 'inventory_manager' role, granting them permissions to manage categories and products. This is a global role, not tied to specific parent data."
+          "description": "Collection for material issue requests from engineers."
         }
       }
-    ],
-    "reasoning": "The Firestore data structure for PartVault prioritizes clarity, debuggability, and adherence to security principles by implementing a hierarchical structure for inventory data and leveraging a global role-based authorization model.Categories are stored in a top-level collection, '/categories/{categoryId}', representing distinct groups of inventory items like 'Basic Building Materials' or 'Heavy Equipment'. Products, which belong to specific categories, are stored in a subcollection, '/categories/{categoryId}/products/{productId}', establishing a clear 1:N relationship.Authorization Independence is achieved by employing a global role-based access control system. Instead of relying on specific owner or member fields within each Category document, which would necessitate 'get()' calls in security rules for subcollections, authorization is determined by a user's global role. This role is managed via a dedicated collection, '/app_roles/inventory_manager/{uid}', where the mere existence of a user's UID signifies their 'inventory_manager' status.Firestore security rules will directly check for the presence of 'request.auth.uid' in the '/app_roles/inventory_manager' collection to grant write permissions for both categories and products. Read access can be granted more broadly to all authenticated users. This design ensures that product documents do not need to denormalize authorization context from their parent category, as their access is governed by the user's global role, making rules atomic and easy to debug.The design also effectively supports QAPs (Rules are not Filters) and Structural Segregation. All documents within the '/categories' collection share the same security posture (e.g., managed by inventory managers). Similarly, all documents within any '/categories/{categoryId}/products' subcollection share an identical security posture. This segregation prevents mixed-access data within the same collection, simplifying security rules. List operations will naturally return all accessible documents based on the user's role without requiring server-side filtering logic within the rules themselves.DBAC is explicitly followed by storing user roles within the database (the '/app_roles' collection) rather than relying on custom claims. This ensures all authorization decisions are made based on data directly queryable from Firestore. Consistency is maintained through standardized path wildcards (e.g., '{categoryId}', '{productId}') and predictable schemas."
+    ]
   }
 }

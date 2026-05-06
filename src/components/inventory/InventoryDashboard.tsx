@@ -26,7 +26,11 @@ import {
   LogIn,
   LogOut,
   User,
-  ChevronLeft
+  CheckCircle2,
+  XCircle,
+  Clock,
+  ClipboardList,
+  SendHorizontal
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -36,7 +40,8 @@ import {
   useUser,
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
-  setDocumentNonBlocking
+  setDocumentNonBlocking,
+  addDocumentNonBlocking
 } from '@/firebase';
 import { collection, doc, collectionGroup, serverTimestamp } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
@@ -70,6 +75,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { generateProductExamples } from '@/ai/flows/generate-product-examples';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -117,7 +123,8 @@ export function InventoryDashboard() {
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
 
   // Form States
   const [newProdName, setNewProdName] = useState('');
@@ -127,13 +134,12 @@ export function InventoryDashboard() {
   const [newProdLocation, setNewProdLocation] = useState('loc-main');
   const [formCategoryId, setFormCategoryId] = useState<string>('');
 
-  const isAdmin = !!user && !user.isAnonymous;
+  // Request States
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [requestQty, setRequestQty] = useState(1);
+  const [projectCode, setProjectCode] = useState('');
 
-  useEffect(() => {
-    if (isDialogOpen && activeCategoryId) {
-      setFormCategoryId(activeCategoryId);
-    }
-  }, [isDialogOpen, activeCategoryId]);
+  const isAdmin = !!user && !user.isAnonymous;
 
   const categoriesQuery = useMemoFirebase(() => {
     return collection(firestore, 'categories');
@@ -146,67 +152,33 @@ export function InventoryDashboard() {
   }, [firestore, activeCategoryId]);
   const { data: products, isLoading: isProdsLoading } = useCollection(productsQuery);
 
+  const requestsQuery = useMemoFirebase(() => {
+    return collection(firestore, 'requests');
+  }, [firestore]);
+  const { data: requests, isLoading: isRequestsLoading } = useCollection(requestsQuery);
+
   const filteredProducts = products?.filter(p => {
     const nameMatch = p.name?.toLowerCase().includes(searchTerm.toLowerCase());
     const descMatch = p.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    const locName = LOCATIONS.find(l => l.id === p.projectLocation)?.name || "";
-    const locMatch = locName.toLowerCase().includes(searchTerm.toLowerCase());
+    const locMatch = (LOCATIONS.find(l => l.id === p.projectLocation)?.name || "").toLowerCase().includes(searchTerm.toLowerCase());
     return nameMatch || descMatch || locMatch;
   }) || [];
 
   const stats = {
     totalItems: products?.reduce((acc, p) => acc + (Number(p.quantity) || 0), 0) || 0,
     totalProducts: products?.length || 0,
-    lowStock: products?.filter(p => (Number(p.quantity) || 0) <= LOW_STOCK_THRESHOLD).length || 0
-  };
-
-  const handleGenerateAiSuggestions = async () => {
-    const selectedCategory = categories?.find(c => c.id === formCategoryId);
-    if (!selectedCategory) {
-      toast({ title: "تنبيه", description: "يرجى اختيار تصنيف أولاً لتوليد الاقتراحات" });
-      return;
-    }
-    setIsAiLoading(true);
-    try {
-      const result = await generateProductExamples({ categoryName: selectedCategory.name });
-      if (result.productExamples.length > 0) {
-        setNewProdName(result.productExamples[0].name);
-        setNewProdDesc(result.productExamples[0].description);
-      }
-    } catch (error) {
-      toast({ title: "خطأ", description: "فشل في توليد الاقتراحات", variant: "destructive" });
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-
-  const handleSeedData = () => {
-    if (!isAdmin) return;
-    DEFAULT_CATEGORIES.forEach(cat => {
-      const catRef = doc(firestore, 'categories', cat.id);
-      setDocumentNonBlocking(catRef, {
-        ...cat,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-    });
-    toast({ title: "جاري التهيئة", description: "يتم الآن إعداد التصنيفات الأساسية في قاعدة البيانات." });
+    lowStock: products?.filter(p => (Number(p.quantity) || 0) <= LOW_STOCK_THRESHOLD).length || 0,
+    pendingRequests: requests?.filter(r => r.status === 'Pending').length || 0
   };
 
   const handleAddProduct = () => {
     if (!isAdmin) return;
     if (!newProdName || !formCategoryId) {
-      toast({ 
-        title: "خطأ في البيانات", 
-        description: "يرجى التأكد من إدخال اسم الصنف واختيار التصنيف الصحيح.", 
-        variant: "destructive" 
-      });
+      toast({ title: "خطأ", description: "يرجى ملء البيانات المطلوبة", variant: "destructive" });
       return;
     }
-    
     const prodId = Math.random().toString(36).substring(7);
     const productRef = doc(firestore, 'categories', formCategoryId, 'products', prodId);
-    
     setDocumentNonBlocking(productRef, {
       id: prodId,
       name: newProdName,
@@ -218,51 +190,97 @@ export function InventoryDashboard() {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true });
-
-    toast({ title: "تمت العملية بنجاح", description: `تم إضافة ${newProdName} إلى المخزون.` });
-    
-    setNewProdName('');
-    setNewProdDesc('');
-    setIsDialogOpen(false);
+    toast({ title: "تم الإضافة", description: "تم إضافة الصنف بنجاح" });
+    setIsAddDialogOpen(false);
   };
 
-  const handleUpdateQty = (p: any, delta: number) => {
-    if (!isAdmin) return;
-    const productRef = doc(firestore, 'categories', p.categoryId, 'products', p.id);
-    updateDocumentNonBlocking(productRef, {
-      quantity: Math.max(0, (Number(p.quantity) || 0) + delta),
+  const handleOpenRequest = (product: any) => {
+    setSelectedProduct(product);
+    setIsRequestDialogOpen(true);
+  };
+
+  const handleSubmitRequest = () => {
+    if (!selectedProduct || !requestQty || !projectCode) {
+      toast({ title: "خطأ", description: "يرجى إكمال بيانات الطلب", variant: "destructive" });
+      return;
+    }
+    if (requestQty > selectedProduct.quantity) {
+      toast({ title: "خطأ", description: "الكمية المطلوبة أكبر من المتوفرة", variant: "destructive" });
+      return;
+    }
+
+    const requestsRef = collection(firestore, 'requests');
+    addDocumentNonBlocking(requestsRef, {
+      productId: selectedProduct.id,
+      productName: selectedProduct.name,
+      categoryId: selectedProduct.categoryId,
+      quantity: Number(requestQty),
+      projectCode: projectCode,
+      status: 'Pending',
+      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
+
+    toast({ title: "تم إرسال الطلب", description: "طلبك قيد المراجعة الآن من قبل أمين المخزن" });
+    setIsRequestDialogOpen(false);
+    setRequestQty(1);
+    setProjectCode('');
   };
 
-  const handleDeleteProduct = (p: any) => {
+  const handleApproveRequest = (request: any) => {
     if (!isAdmin) return;
-    const productRef = doc(firestore, 'categories', p.categoryId, 'products', p.id);
-    deleteDocumentNonBlocking(productRef);
-    toast({ title: "تم الحذف", description: "تم حذف الصنف نهائياً من المخزن." });
+    
+    // 1. Update request status
+    const requestRef = doc(firestore, 'requests', request.id);
+    updateDocumentNonBlocking(requestRef, {
+      status: 'Approved',
+      updatedAt: serverTimestamp()
+    });
+
+    // 2. Deduct from inventory
+    const productRef = doc(firestore, 'categories', request.categoryId, 'products', request.productId);
+    const product = products?.find(p => p.id === request.productId);
+    if (product) {
+      updateDocumentNonBlocking(productRef, {
+        quantity: Math.max(0, (Number(product.quantity) || 0) - Number(request.quantity)),
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    toast({ title: "تمت الموافقة", description: "تم اعتماد الطلب وخصم الكمية من المخزون" });
   };
 
-  const handleLogout = async () => {
-    await signOut(auth);
-    router.push('/');
-    toast({ title: "تم تسجيل الخروج", description: "عدت الآن إلى وضع المشاهدة فقط." });
+  const handleRejectRequest = (request: any) => {
+    if (!isAdmin) return;
+    const requestRef = doc(firestore, 'requests', request.id);
+    updateDocumentNonBlocking(requestRef, {
+      status: 'Rejected',
+      updatedAt: serverTimestamp()
+    });
+    toast({ title: "تم الرفض", description: "تم رفض طلب الصرف", variant: "destructive" });
   };
 
-  const getLocationName = (id: string) => LOCATIONS.find(l => l.id === id)?.name || "غير محدد";
-  const getCategoryName = (id: string) => categories?.find(c => c.id === id)?.name || "عام";
+  const handleSeedData = () => {
+    if (!isAdmin) return;
+    DEFAULT_CATEGORIES.forEach(cat => {
+      const catRef = doc(firestore, 'categories', cat.id);
+      setDocumentNonBlocking(catRef, { ...cat, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
+    });
+    toast({ title: "تم التهيئة", description: "تم إعداد التصنيفات الأساسية" });
+  };
 
   if (isUserLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-background gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-muted-foreground animate-pulse font-medium">جاري مزامنة المخزن...</p>
+        <p className="text-muted-foreground animate-pulse font-medium">جاري المزامنة...</p>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-foreground flex flex-col md:flex-row gap-6 p-4 md:p-8">
-      {/* Sidebar Navigation */}
+      {/* Sidebar */}
       <aside className="w-full md:w-72 flex flex-col gap-6">
         <div className="flex items-center gap-3 px-2">
           <div className="bg-primary text-white p-2 rounded-xl shadow-lg">
@@ -271,22 +289,10 @@ export function InventoryDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-primary">PartVault</h1>
         </div>
 
-        {user && !user.isAnonymous && (
-          <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex items-center gap-3">
-            <div className="bg-blue-500 text-white p-2 rounded-full">
-              <User className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-blue-600 font-bold">مدير المخزن</p>
-              <p className="text-[10px] text-blue-400 truncate">{user.email}</p>
-            </div>
-          </div>
-        )}
-
         <nav className="flex flex-col gap-1">
           <Button 
             variant={activeCategoryId === null ? "secondary" : "ghost"} 
-            className={`justify-start gap-3 h-12 rounded-xl ${activeCategoryId === null ? 'bg-white shadow-sm border-r-4 border-emerald-500 text-emerald-700' : ''}`}
+            className={`justify-start gap-3 h-12 rounded-xl ${activeCategoryId === null ? 'bg-white shadow-sm border-r-4 border-emerald-500' : ''}`}
             onClick={() => setActiveCategoryId(null)}
           >
             <LayoutGrid className="w-5 h-5" />
@@ -298,308 +304,239 @@ export function InventoryDashboard() {
             <Button 
               key={cat.id}
               variant={activeCategoryId === cat.id ? "secondary" : "ghost"} 
-              className={`justify-start gap-3 h-12 rounded-xl ${activeCategoryId === cat.id ? 'bg-white shadow-sm border-r-4 border-emerald-500 text-emerald-700' : ''}`}
+              className={`justify-start gap-3 h-12 rounded-xl ${activeCategoryId === cat.id ? 'bg-white shadow-sm border-r-4 border-emerald-500' : ''}`}
               onClick={() => setActiveCategoryId(cat.id)}
             >
               {categoryIcons[cat.icon] || <Package className="w-5 h-5" />}
               <span className="truncate">{cat.name}</span>
             </Button>
           ))}
-
-          {isAdmin && (!categories || categories.length === 0) && !isCatsLoading && (
-            <Button variant="outline" className="mt-4 gap-2 border-dashed border-primary/30 text-primary" onClick={handleSeedData}>
-              <Database className="w-4 h-4" />
-              تهيئة التصنيفات الأساسية
-            </Button>
-          )}
         </nav>
 
         <div className="mt-auto space-y-4">
-          {!isAdmin ? (
-            <Button 
-              variant="outline" 
-              className="w-full h-12 rounded-xl gap-2 border-primary/20 hover:bg-primary/5 text-primary font-bold"
-              onClick={() => router.push('/login')}
-            >
-              <LogIn className="w-5 h-5" />
-              تسجيل دخول المدير
-            </Button>
-          ) : (
-            <Button 
-              variant="ghost" 
-              className="w-full h-12 rounded-xl gap-2 text-destructive hover:bg-red-50"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-5 h-5" />
-              خروج
-            </Button>
-          )}
-
           <Alert className="bg-emerald-50 border-emerald-200">
-            <Info className="h-4 w-4 text-emerald-600" />
-            <AlertTitle className="text-emerald-800 text-sm font-bold">حالة المخزن</AlertTitle>
+            <ClipboardList className="h-4 w-4 text-emerald-600" />
+            <AlertTitle className="text-emerald-800 text-sm font-bold">ملخص الحالة</AlertTitle>
             <AlertDescription className="text-emerald-700 text-xs">
-              إجمالي الأصناف: {stats.totalProducts}
+              أصناف المخزن: {stats.totalProducts}
               <br />
-              تحت حد الطلب: {stats.lowStock}
+              طلبات معلقة: {stats.pendingRequests}
             </AlertDescription>
           </Alert>
+
+          {!isAdmin ? (
+            <Button variant="outline" className="w-full h-12 rounded-xl gap-2 text-primary font-bold" onClick={() => router.push('/login')}>
+              <LogIn className="w-5 h-5" /> تسجيل دخول المدير
+            </Button>
+          ) : (
+            <Button variant="ghost" className="w-full h-12 rounded-xl gap-2 text-destructive hover:bg-red-50" onClick={() => signOut(auth)}>
+              <LogOut className="w-5 h-5" /> خروج
+            </Button>
+          )}
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <main className="flex-1 flex flex-col gap-8 min-w-0">
         <header className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <div className="space-y-1 text-right w-full lg:w-auto">
-            <h2 className="text-3xl font-extrabold text-primary">إدارة المخزون والمواد</h2>
-            <p className="text-muted-foreground">
-              {isAdmin ? 'تحكم كامل في المخزون والمواقع' : 'عرض لحظي لكافة المواقع الإنشائية (للمشاهدة فقط)'}
-            </p>
+            <h2 className="text-3xl font-extrabold text-primary">المخزون وطلبات الصرف</h2>
+            <p className="text-muted-foreground">{isAdmin ? 'لوحة الإدارة والتحكم الكامل' : 'نظام العرض وطلب صرف المواد للمهندسين'}</p>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
             <div className="relative flex-1 sm:w-80">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input 
-                placeholder="ابحث بالاسم أو الموقع..." 
-                className="pr-10 bg-white border-primary/10 rounded-xl"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+              <Input placeholder="ابحث..." className="pr-10 bg-white rounded-xl" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
 
             {isAdmin && (
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 h-11 px-6 shadow-lg shadow-emerald-100">
-                    <Plus className="w-5 h-5" />
-                    <span className="font-bold">إضافة صنف جديد</span>
+                  <Button className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 h-11 px-6">
+                    <Plus className="w-5 h-5" /> <span className="font-bold">إضافة صنف</span>
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[600px]" dir="rtl">
-                  <DialogHeader>
-                    <DialogTitle className="text-xl text-primary flex items-center gap-2">
-                      <Plus className="w-5 h-5 text-emerald-600" />
-                      إضافة صنف جديد للمخزون
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="grid gap-5 py-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="md:col-span-2 space-y-2 text-right">
-                        <Label className="font-bold">التصنيف</Label>
-                        <Select onValueChange={setFormCategoryId} value={formCategoryId}>
-                          <SelectTrigger className="rounded-xl">
-                            <SelectValue placeholder="اختر التصنيف" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories?.map(cat => (
-                              <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                <DialogContent className="sm:max-w-[500px]" dir="rtl">
+                  <DialogHeader><DialogTitle className="text-primary font-bold">إضافة صنف جديد</DialogTitle></DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="space-y-2"><Label>التصنيف</Label>
+                      <Select onValueChange={setFormCategoryId} value={formCategoryId}>
+                        <SelectTrigger><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
+                        <SelectContent>{categories?.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2"><Label>اسم المادة</Label>
+                      <Input value={newProdName} onChange={(e) => setNewProdName(e.target.value)} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2"><Label>الكمية</Label>
+                        <Input type="number" value={newProdQty} onChange={(e) => setNewProdQty(Number(e.target.value))} />
                       </div>
-                      <div className="md:col-span-2 space-y-2 text-right">
-                        <Label className="font-bold">اسم المادة</Label>
-                        <Input className="rounded-xl" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} placeholder="حديد سابك، أسمنت..." />
-                      </div>
-                      <div className="space-y-2 text-right">
-                        <Label className="font-bold">الكمية</Label>
-                        <Input type="number" className="rounded-xl" value={newProdQty} onChange={(e) => setNewProdQty(Number(e.target.value))} />
-                      </div>
-                      <div className="space-y-2 text-right">
-                        <Label className="font-bold">الوحدة</Label>
+                      <div className="space-y-2"><Label>الوحدة</Label>
                         <Select onValueChange={setNewProdUnit} value={newProdUnit}>
-                          <SelectTrigger className="rounded-xl">
-                            <SelectValue placeholder="اختر" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {UNITS.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-                          </SelectContent>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>{UNITS.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
                         </Select>
-                      </div>
-                      <div className="md:col-span-2 space-y-2 text-right">
-                        <Label className="font-bold">الموقع</Label>
-                        <Select onValueChange={setNewProdLocation} value={newProdLocation}>
-                          <SelectTrigger className="rounded-xl">
-                            <SelectValue placeholder="اختر الموقع" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {LOCATIONS.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="md:col-span-2 space-y-2 text-right">
-                        <div className="flex justify-between items-center">
-                          <Button variant="link" size="sm" onClick={handleGenerateAiSuggestions} className="text-emerald-600 p-0 h-auto gap-1">
-                            <Sparkles className="w-3 h-3" /> توليد وصف بالذكاء الاصطناعي
-                          </Button>
-                          <Label className="font-bold">الوصف التقني</Label>
-                        </div>
-                        <Textarea className="rounded-xl h-24" value={newProdDesc} onChange={(e) => setNewProdDesc(e.target.value)} />
                       </div>
                     </div>
                   </div>
-                  <DialogFooter className="gap-3">
-                    <Button onClick={handleAddProduct} className="bg-emerald-600 hover:bg-emerald-700 flex-1 h-12 rounded-xl text-lg font-bold">حفظ الصنف</Button>
-                    <DialogClose asChild><Button variant="outline" className="flex-1 h-12 rounded-xl">إلغاء</Button></DialogClose>
-                  </DialogFooter>
+                  <DialogFooter><Button onClick={handleAddProduct} className="bg-emerald-600 w-full h-12 rounded-xl font-bold">حفظ الصنف</Button></DialogFooter>
                 </DialogContent>
               </Dialog>
             )}
           </div>
         </header>
 
-        {/* Data Table View */}
-        <div className="bg-white rounded-2xl shadow-sm border border-primary/5 overflow-hidden">
-          <Table>
-            <TableHeader className="bg-slate-50">
-              <TableRow>
-                <TableHead className="text-right font-bold text-primary w-[30%]">اسم الصنف</TableHead>
-                <TableHead className="text-right font-bold text-primary">التصنيف</TableHead>
-                <TableHead className="text-right font-bold text-primary">الموقع</TableHead>
-                <TableHead className="text-right font-bold text-primary">الكمية الحالية</TableHead>
-                {isAdmin && <TableHead className="text-center font-bold text-primary">إجراءات</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isCatsLoading || isProdsLoading ? (
-                <TableRow>
-                  <TableCell colSpan={isAdmin ? 5 : 4} className="h-48 text-center">
-                    <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary/30" />
-                  </TableCell>
-                </TableRow>
-              ) : filteredProducts.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={isAdmin ? 5 : 4} className="h-48 text-center text-muted-foreground">
-                    <Package className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    لا توجد أصناف تطابق بحثك حالياً
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredProducts.map(product => (
-                  <TableRow key={product.id} className="hover:bg-slate-50 transition-colors group">
-                    <TableCell className="text-right">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-slate-800">{product.name}</span>
-                        <span className="text-[10px] text-muted-foreground line-clamp-1">{product.description || "بدون وصف تقني"}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-100 font-medium">
-                        {getCategoryName(product.categoryId)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center gap-1.5 text-slate-600 text-sm">
-                        <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-                        {getLocationName(product.projectLocation)}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-lg font-black ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-destructive' : 'text-emerald-600'}`}>
-                          {product.quantity}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{product.unitOfMeasure}</span>
-                        {Number(product.quantity) <= LOW_STOCK_THRESHOLD && (
-                          <AlertTriangle className="w-4 h-4 text-destructive animate-pulse" />
-                        )}
-                      </div>
-                    </TableCell>
-                    {isAdmin && (
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="h-8 w-8 p-0 text-emerald-600 hover:bg-emerald-50"
-                            onClick={() => handleUpdateQty(product, 1)}
-                            title="توريد +"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="h-8 w-8 p-0 text-amber-600 hover:bg-amber-50"
-                            onClick={() => handleUpdateQty(product, -1)}
-                            title="صرف -"
-                          >
-                            <ArrowUpDown className="w-4 h-4 rotate-180" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="h-8 w-8 p-0 text-destructive hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => handleDeleteProduct(product)}
-                            title="حذف"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+        <Tabs defaultValue="inventory" className="w-full" dir="rtl">
+          <TabsList className="grid w-full grid-cols-2 max-w-md bg-white border h-12 rounded-xl p-1">
+            <TabsTrigger value="inventory" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">جدول المخزون</TabsTrigger>
+            <TabsTrigger value="requests" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white flex gap-2">
+              طلبات الصرف
+              {stats.pendingRequests > 0 && <Badge className="bg-red-500 text-white p-1 min-w-[20px] h-5">{stats.pendingRequests}</Badge>}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="inventory" className="mt-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-primary/5 overflow-hidden">
+              <Table>
+                <TableHeader className="bg-slate-50">
+                  <TableRow>
+                    <TableHead className="text-right font-bold text-primary">اسم الصنف</TableHead>
+                    <TableHead className="text-right font-bold text-primary">التصنيف</TableHead>
+                    <TableHead className="text-right font-bold text-primary">الكمية الحالية</TableHead>
+                    <TableHead className="text-center font-bold text-primary">الإجراءات</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isProdsLoading ? (
+                    <TableRow><TableCell colSpan={4} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                  ) : filteredProducts.map(product => (
+                    <TableRow key={product.id} className="hover:bg-slate-50 transition-colors group">
+                      <TableCell className="text-right">
+                        <div className="flex flex-col">
+                          <span className="font-bold">{product.name}</span>
+                          <span className="text-[10px] text-muted-foreground">{product.description || "لا يوجد وصف"}</span>
                         </div>
                       </TableCell>
-                    )}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                      <TableCell className="text-right">
+                        <Badge variant="secondary" className="bg-blue-50 text-blue-700">{categories?.find(c => c.id === product.categoryId)?.name || "عام"}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-lg font-black ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-destructive' : 'text-emerald-600'}`}>
+                            {product.quantity}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{product.unitOfMeasure}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <Button 
+                            onClick={() => handleOpenRequest(product)}
+                            variant="outline" 
+                            size="sm" 
+                            className="bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100 gap-1.5 font-bold"
+                          >
+                            <SendHorizontal className="w-4 h-4" /> طلب صرف
+                          </Button>
+                          {isAdmin && (
+                            <Button variant="ghost" size="sm" className="text-destructive opacity-0 group-hover:opacity-100" onClick={() => deleteDocumentNonBlocking(doc(firestore, 'categories', product.categoryId, 'products', product.id))}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
 
-        {/* Quick Stats Banner */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="bg-white border-primary/5">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="bg-blue-100 p-3 rounded-2xl text-blue-600">
-                <Activity className="w-6 h-6" />
+          <TabsContent value="requests" className="mt-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-primary/5 overflow-hidden">
+              <Table>
+                <TableHeader className="bg-slate-50">
+                  <TableRow>
+                    <TableHead className="text-right font-bold text-primary">المادة المطلوبة</TableHead>
+                    <TableHead className="text-right font-bold text-primary">الكمية</TableHead>
+                    <TableHead className="text-right font-bold text-primary">كود المشروع</TableHead>
+                    <TableHead className="text-right font-bold text-primary">الحالة</TableHead>
+                    {isAdmin && <TableHead className="text-center font-bold text-primary">القرار</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isRequestsLoading ? (
+                    <TableRow><TableCell colSpan={5} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                  ) : requests?.length === 0 ? (
+                    <TableRow><TableCell colSpan={5} className="h-48 text-center text-muted-foreground">لا توجد طلبات صرف حالياً</TableCell></TableRow>
+                  ) : requests?.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(request => (
+                    <TableRow key={request.id}>
+                      <TableCell className="text-right font-bold">{request.productName}</TableCell>
+                      <TableCell className="text-right font-bold text-blue-600">{request.quantity}</TableCell>
+                      <TableCell className="text-right"><Badge variant="outline">{request.projectCode}</Badge></TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center gap-1.5">
+                          {request.status === 'Pending' && <Badge className="bg-amber-100 text-amber-700 gap-1"><Clock className="w-3 h-3" /> قيد المراجعة</Badge>}
+                          {request.status === 'Approved' && <Badge className="bg-emerald-100 text-emerald-700 gap-1"><CheckCircle2 className="w-3 h-3" /> تم الاعتماد</Badge>}
+                          {request.status === 'Rejected' && <Badge className="bg-red-100 text-red-700 gap-1"><XCircle className="w-3 h-3" /> مرفوض</Badge>}
+                        </div>
+                      </TableCell>
+                      {isAdmin && (
+                        <TableCell className="text-center">
+                          {request.status === 'Pending' ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 gap-1" onClick={() => handleApproveRequest(request)}>
+                                <CheckCircle2 className="w-4 h-4" /> موافقة
+                              </Button>
+                              <Button size="sm" variant="destructive" className="gap-1" onClick={() => handleRejectRequest(request)}>
+                                <XCircle className="w-4 h-4" /> رفض
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">تم اتخاذ قرار</span>
+                          )}
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        {/* Request Dialog */}
+        <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>
+          <DialogContent className="sm:max-w-[420px]" dir="rtl">
+            <DialogHeader>
+              <DialogTitle className="text-primary flex items-center gap-2">
+                <SendHorizontal className="w-5 h-5 text-blue-600" /> طلب صرف مواد للموقع
+              </DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <p className="text-xs text-blue-600 font-bold mb-1">المادة المختارة:</p>
+                <p className="text-lg font-black text-blue-900">{selectedProduct?.name}</p>
+                <p className="text-xs text-blue-400">الرصيد الحالي بالمخزن: {selectedProduct?.quantity} {selectedProduct?.unitOfMeasure}</p>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">إجمالي الوحدات بالمخازن</p>
-                <p className="text-2xl font-black text-primary">{stats.totalItems}</p>
+              <div className="space-y-2 text-right">
+                <Label className="font-bold">الكمية المطلوبة</Label>
+                <Input type="number" min="1" max={selectedProduct?.quantity} value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} />
               </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-primary/5">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="bg-emerald-100 p-3 rounded-2xl text-emerald-600">
-                <CheckCircle2 className="w-6 h-6" />
+              <div className="space-y-2 text-right">
+                <Label className="font-bold">كود المشروع / اسم الموقع</Label>
+                <Input placeholder="أدخل رقم كود المشروع الإنشائي" value={projectCode} onChange={(e) => setProjectCode(e.target.value)} />
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">عدد الأصناف المسجلة</p>
-                <p className="text-2xl font-black text-primary">{stats.totalProducts}</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-primary/5">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="bg-red-100 p-3 rounded-2xl text-red-600">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">أصناف تحت حد الطلب</p>
-                <p className="text-2xl font-black text-destructive">{stats.lowStock}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button onClick={handleSubmitRequest} className="bg-blue-600 hover:bg-blue-700 flex-1 h-12 rounded-xl text-lg font-bold">إرسال الطلب</Button>
+              <DialogClose asChild><Button variant="outline" className="flex-1 h-12 rounded-xl">إلغاء</Button></DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
 }
-
-const CheckCircle2 = ({ className }: { className?: string }) => (
-  <svg 
-    xmlns="http://www.w3.org/2000/svg" 
-    width="24" height="24" 
-    viewBox="0 0 24 24" 
-    fill="none" 
-    stroke="currentColor" 
-    strokeWidth="2" 
-    strokeLinecap="round" 
-    strokeLinejoin="round" 
-    className={className}
-  >
-    <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
-    <path d="m9 12 2 2 4-4"/>
-  </svg>
-);
