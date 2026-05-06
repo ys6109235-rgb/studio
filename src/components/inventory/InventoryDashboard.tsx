@@ -7,26 +7,13 @@ import {
   Package, 
   Search, 
   Plus, 
-  Layers,
-  ShieldCheck,
-  Zap,
-  Truck,
-  Settings,
-  Construction,
-  Trash2,
-  Loader2,
-  LogIn,
-  LogOut,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  ClipboardList,
+  Trash2, 
+  Loader2, 
+  AlertTriangle,
   SendHorizontal,
-  ShoppingBag,
-  Menu,
-  Home,
-  Activity,
-  AlertTriangle
+  Clock,
+  CheckCircle2,
+  ShoppingBag
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -41,8 +28,7 @@ import {
   initiateAnonymousSignIn
 } from '@/firebase';
 import { collection, doc, collectionGroup, serverTimestamp } from 'firebase/firestore';
-import { signOut } from 'firebase/auth';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -51,10 +37,8 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogTrigger,
-  DialogFooter,
-  DialogClose,
-  DialogDescription
+  DialogDescription,
+  DialogFooter
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { 
@@ -74,7 +58,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from '@/hooks/use-toast';
-import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 const UNITS = [
   { id: 'طن', name: 'طن' },
@@ -91,7 +75,6 @@ export function InventoryDashboard() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
-  const router = useRouter();
   
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -102,6 +85,7 @@ export function InventoryDashboard() {
   const [newProdName, setNewProdName] = useState('');
   const [newProdDesc, setNewProdDesc] = useState('');
   const [newProdQty, setNewProdQty] = useState(100);
+  const [newProdPrice, setNewProdPrice] = useState(0);
   const [newProdUnit, setNewProdUnit] = useState('طن');
   const [formCategoryId, setFormCategoryId] = useState<string>('');
 
@@ -147,6 +131,7 @@ export function InventoryDashboard() {
       name: newProdName,
       description: newProdDesc,
       quantity: Number(newProdQty),
+      price: Number(newProdPrice),
       unitOfMeasure: newProdUnit,
       categoryId: formCategoryId,
       createdAt: serverTimestamp(),
@@ -154,6 +139,11 @@ export function InventoryDashboard() {
     }, { merge: true });
     toast({ title: "تم الإضافة", description: "تم إضافة الصنف بنجاح" });
     setIsAddDialogOpen(false);
+    // Reset form
+    setNewProdName('');
+    setNewProdDesc('');
+    setNewProdQty(100);
+    setNewProdPrice(0);
   };
 
   const handleApproveRequest = (request: any) => {
@@ -226,7 +216,6 @@ export function InventoryDashboard() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsContent value="inventory" className="m-0 space-y-4">
-          {/* Desktop Table */}
           <div className="hidden md:block">
             <Card className="rounded-3xl border-none shadow-xl overflow-hidden bg-white">
               <Table>
@@ -235,12 +224,13 @@ export function InventoryDashboard() {
                     <TableHead className="text-right font-bold py-6">اسم المادة</TableHead>
                     <TableHead className="text-right font-bold">التصنيف</TableHead>
                     <TableHead className="text-right font-bold">الكمية</TableHead>
+                    <TableHead className="text-right font-bold">سعر الوحدة</TableHead>
                     <TableHead className="text-center font-bold">الإجراءات</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isProdsLoading ? <TableRow><TableCell colSpan={4} className="h-64 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
-                  : filteredProducts.length === 0 ? <TableRow><TableCell colSpan={4} className="h-64 text-center text-slate-400">لا توجد أصناف</TableCell></TableRow>
+                  {isProdsLoading ? <TableRow><TableCell colSpan={5} className="h-64 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                  : filteredProducts.length === 0 ? <TableRow><TableCell colSpan={5} className="h-64 text-center text-slate-400">لا توجد أصناف</TableCell></TableRow>
                   : filteredProducts.map(product => (
                     <TableRow key={product.id} className="hover:bg-slate-50/50 group">
                       <TableCell className="py-6">
@@ -257,6 +247,7 @@ export function InventoryDashboard() {
                           {Number(product.quantity) <= LOW_STOCK_THRESHOLD && <AlertTriangle className="w-4 h-4 text-red-500" />}
                         </div>
                       </TableCell>
+                      <TableCell className="font-bold text-slate-700">{product.price?.toLocaleString()} ر.س</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-center gap-2">
                           <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true);}} variant="outline" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl gap-2 font-bold h-9">
@@ -274,7 +265,6 @@ export function InventoryDashboard() {
             </Card>
           </div>
 
-          {/* Mobile Card List */}
           <div className="md:hidden space-y-4">
             {isProdsLoading ? <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-slate-200" /></div>
             : filteredProducts.length === 0 ? <div className="text-center p-12 text-slate-400">لا توجد أصناف</div>
@@ -305,7 +295,6 @@ export function InventoryDashboard() {
         </TabsContent>
 
         <TabsContent value="requests" className="m-0 space-y-4">
-           {/* Desktop Requests Table */}
            <div className="hidden md:block">
             <Card className="rounded-3xl border-none shadow-xl overflow-hidden bg-white">
               <Table>
@@ -358,41 +347,9 @@ export function InventoryDashboard() {
               </Table>
             </Card>
           </div>
-
-          {/* Mobile Requests List */}
-          <div className="md:hidden space-y-4">
-            {isRequestsLoading ? <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-slate-200" /></div>
-            : requests?.length === 0 ? <div className="text-center p-12 text-slate-400">لا توجد طلبات</div>
-            : [...(requests || [])].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(request => (
-              <Card key={request.id} className="rounded-2xl border-none shadow-sm p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex flex-col">
-                    <span className="font-bold text-slate-900">{request.productName}</span>
-                    <span className="text-[10px] text-slate-400">مشروع: {request.projectCode}</span>
-                  </div>
-                  <Badge variant="outline" className={cn(
-                    "text-[10px]",
-                    request.status === 'Pending' && "bg-amber-50 text-amber-700 border-amber-100",
-                    request.status === 'Approved' && "bg-emerald-50 text-emerald-700 border-emerald-100"
-                  )}>
-                    {request.status === 'Pending' ? "معلق" : request.status === 'Approved' ? "مقبول" : "مشتريات"}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-blue-600">{request.quantity} وحدة</span>
-                  {isAdmin && request.status === 'Pending' && (
-                    <div className="flex gap-2">
-                       <Button size="sm" className="bg-emerald-600 h-8 text-xs rounded-lg" onClick={() => handleApproveRequest(request)}>موافقة</Button>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
         </TabsContent>
       </Tabs>
 
-      {/* Dialogs - Responsive */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="w-[95vw] max-w-[500px] rounded-3xl" dir="rtl">
           <DialogHeader>
@@ -409,12 +366,13 @@ export function InventoryDashboard() {
             <div className="space-y-1.5"><Label className="font-bold">اسم المادة</Label><Input className="h-11 rounded-xl" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} /></div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5"><Label className="font-bold">الكمية</Label><Input className="h-11 rounded-xl" type="number" value={newProdQty} onChange={(e) => setNewProdQty(Number(e.target.value))} /></div>
-              <div className="space-y-1.5"><Label className="font-bold">الوحدة</Label>
-                <Select onValueChange={setNewProdUnit} value={newProdUnit}>
-                  <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
-                  <SelectContent className="rounded-xl">{UNITS.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
+              <div className="space-y-1.5"><Label className="font-bold">سعر الوحدة (ر.س)</Label><Input className="h-11 rounded-xl" type="number" value={newProdPrice} onChange={(e) => setNewProdPrice(Number(e.target.value))} /></div>
+            </div>
+            <div className="space-y-1.5"><Label className="font-bold">الوحدة</Label>
+              <Select onValueChange={setNewProdUnit} value={newProdUnit}>
+                <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl">{UNITS.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter><Button onClick={handleAddProduct} className="bg-slate-900 w-full h-12 md:h-14 rounded-2xl text-base md:text-lg font-black shadow-lg">حفظ في المخزن</Button></DialogFooter>

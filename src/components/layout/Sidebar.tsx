@@ -11,12 +11,12 @@ import {
   LogOut, 
   LogIn,
   Layers,
+  BarChart3,
   Construction,
   Truck,
   Zap,
   ShieldCheck,
-  Settings,
-  Plus
+  Settings
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,10 +56,11 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
       adminOnly: true 
     },
     { name: 'قائمة المشتريات', href: '/purchases', icon: <ShoppingBag className="w-5 h-5" />, adminOnly: true },
+    { name: 'التقارير والإحصائيات', href: '/reports', icon: <BarChart3 className="w-5 h-5" />, adminOnly: true },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 shadow-2xl overflow-hidden">
+    <div className="flex flex-col h-full bg-slate-900 text-slate-100 shadow-2xl overflow-hidden no-print">
       {/* Header - Fixed */}
       <div className="p-6 pb-4">
         <div className="flex items-center gap-3 mb-6">
@@ -82,12 +83,12 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
                 <Button 
                   variant="ghost" 
                   className={cn(
-                    "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200",
+                    "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200 text-right",
                     isActive ? "bg-primary text-white shadow-lg" : "hover:bg-slate-800 text-slate-400"
                   )}
                 >
                   {item.icon}
-                  <span className="font-bold">{item.name}</span>
+                  <span className="font-bold flex-1">{item.name}</span>
                   {item.badge && <Badge className="mr-auto bg-red-500">{item.badge}</Badge>}
                 </Button>
               </Link>
@@ -102,11 +103,11 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
               <Button 
                 key={cat.id}
                 variant="ghost" 
-                className="justify-start gap-3 h-10 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-slate-800"
+                className="justify-start gap-3 h-10 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-slate-800 text-right"
                 onClick={() => router.push(`/inventory?category=${cat.id}`)}
               >
                 {categoryIcons[cat.icon] || <Package className="w-4 h-4" />}
-                <span>{cat.name}</span>
+                <span className="flex-1">{cat.name}</span>
               </Button>
             ))}
           </div>
@@ -131,7 +132,7 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
              </div>
              <Button 
                variant="ghost" 
-               className="w-full h-12 rounded-xl gap-2 text-red-400 hover:bg-red-950/30" 
+               className="w-full h-12 rounded-xl gap-2 text-red-400 hover:bg-red-950/30 text-right" 
                onClick={() => signOut(auth).then(() => router.push('/'))}
              >
                <LogOut className="w-5 h-5" /> خروج

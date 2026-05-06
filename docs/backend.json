@@ -42,7 +42,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
       "type": "object",
-      "description": "يمثل منتجًا أو صنفًا معينًا في المخزون، مرتبطًا بتصنيف محدد، ويشمل تفاصيل فنية وكميات. يتم توليد الأوصاف الدقيقة بواسطة الذكاء الاصطناعي.",
+      "description": "يمثل منتجًا أو صنفًا معينًا في المخزون، مرتبطًا بتصنيف محدد، ويشمل تفاصيل فنية وكميات وأسعار.",
       "properties": {
         "id": {
           "type": "string",
@@ -54,15 +54,23 @@
         },
         "description": {
           "type": "string",
-          "description": "وصف فني دقيق للمنتج يشمل المواصفات القياسية والمعلومات التي تهم المهندس وأمين المخزن، ويمكن توليده بواسطة الذكاء الاصطناعي."
+          "description": "وصف فني دقيق للمنتج يشمل المواصفات القياسية."
         },
         "quantity": {
           "type": "number",
-          "description": "الكمية الحالية للمنتج المتوفرة في المخزون. يتم تتبعها وتحديثها بانتظام."
+          "description": "الكمية الحالية للمنتج المتوفرة في المخزون."
+        },
+        "price": {
+          "type": "number",
+          "description": "سعر الوحدة للمنتج لاستخدامه في حساب قيمة المخزون."
+        },
+        "unitOfMeasure": {
+          "type": "string",
+          "description": "وحدة القياس (طن، متر، كيس...)."
         },
         "categoryId": {
           "type": "string",
-          "description": "مرجع إلى المعرف الفريد للتصنيف الذي ينتمي إليه هذا المنتج. (العلاقة: Category 1:N Product)"
+          "description": "مرجع إلى المعرف الفريد للتصنيف الذي ينتمي إليه هذا المنتج."
         },
         "createdAt": {
           "type": "string",
@@ -80,6 +88,7 @@
         "name",
         "description",
         "quantity",
+        "price",
         "categoryId",
         "createdAt",
         "updatedAt"
@@ -111,7 +120,7 @@
         "productName": { "type": "string" },
         "quantity": { "type": "number" },
         "status": { "type": "string", "enum": ["Pending", "InSupply", "Purchased"] },
-        "requestId": { "type": "string", "description": "مرجع لطلب الصرف الأصلي في حال كان التحويل ناتجاً عن نقص مخزون." },
+        "requestId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
