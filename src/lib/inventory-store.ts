@@ -9,9 +9,8 @@ export interface Product {
   quantity: number;
   categoryId: string;
   createdAt: number;
-  // الحقول الإضافية الجديدة
   unitOfMeasure?: string;
-  projectLocation?: string;
+  projectLocation?: string; // سيشير الآن إلى معرف الموقع
   supplierName?: string;
   equipmentStatus?: string;
   lastInspectionDate?: string;
@@ -23,6 +22,13 @@ export interface Category {
   icon: string;
 }
 
+export interface Location {
+  id: string;
+  name: string;
+  type: 'warehouse' | 'site';
+  description: string;
+}
+
 const DEFAULT_CATEGORIES: Category[] = [
   { id: '1', name: 'مواد البناء الأساسية', icon: 'Construction' },
   { id: '2', name: 'المعدات الثقيلة', icon: 'Truck' },
@@ -31,14 +37,23 @@ const DEFAULT_CATEGORIES: Category[] = [
   { id: '5', name: 'قطع الغيار', icon: 'Settings' },
 ];
 
+const DEFAULT_LOCATIONS: Location[] = [
+  { id: 'loc-main', name: 'المخزن المركزي - المنطقة الصناعية', type: 'warehouse', description: 'المستودع الرئيسي وتشوينات المواد الخام' },
+  { id: 'loc-site-a', name: 'موقع مشروع البرج السكني (أ)', type: 'site', description: 'الموقع الإنشائي في شمال المدينة' },
+  { id: 'loc-site-b', name: 'موقع مشروع مجمع المكاتب (ب)', type: 'site', description: 'الموقع الإنشائي في وسط المدينة' },
+  { id: 'loc-site-c', name: 'موقع مشروع البنية التحتية (ج)', type: 'site', description: 'موقع تمديدات المرافق والخدمات' },
+];
+
 export function useInventory() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const savedCategories = localStorage.getItem('partvault_categories');
     const savedProducts = localStorage.getItem('partvault_products');
+    const savedLocations = localStorage.getItem('partvault_locations');
 
     if (savedCategories) {
       setCategories(JSON.parse(savedCategories));
@@ -50,6 +65,12 @@ export function useInventory() {
       setProducts(JSON.parse(savedProducts));
     }
 
+    if (savedLocations) {
+      setLocations(JSON.parse(savedLocations));
+    } else {
+      setLocations(DEFAULT_LOCATIONS);
+    }
+
     setIsLoaded(true);
   }, []);
 
@@ -57,8 +78,9 @@ export function useInventory() {
     if (isLoaded) {
       localStorage.setItem('partvault_categories', JSON.stringify(categories));
       localStorage.setItem('partvault_products', JSON.stringify(products));
+      localStorage.setItem('partvault_locations', JSON.stringify(locations));
     }
-  }, [categories, products, isLoaded]);
+  }, [categories, products, locations, isLoaded]);
 
   const addCategory = (name: string) => {
     const newCategory: Category = {
@@ -94,6 +116,7 @@ export function useInventory() {
   return {
     categories,
     products,
+    locations,
     addCategory,
     deleteCategory,
     addProduct,

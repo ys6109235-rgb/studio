@@ -24,9 +24,10 @@ import {
   User,
   Activity,
   CalendarDays,
-  Scale
+  Scale,
+  Info
 } from 'lucide-react';
-import { useInventory, Product, Category } from '@/lib/inventory-store';
+import { useInventory, Product, Category, Location } from '@/lib/inventory-store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,7 @@ import {
 } from '@/components/ui/select';
 import { generateProductExamples } from '@/ai/flows/generate-product-examples';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const categoryIcons: Record<string, React.ReactNode> = {
   Construction: <Construction className="w-5 h-5" />,
@@ -65,6 +67,7 @@ export function InventoryDashboard() {
   const { 
     categories, 
     products, 
+    locations,
     addProduct, 
     deleteProduct, 
     updateProduct, 
@@ -153,6 +156,10 @@ export function InventoryDashboard() {
     toast({ title: "تمت الإضافة", description: `تمت إضافة المنتج ${newProdName} بنجاح` });
   };
 
+  const getLocationName = (id: string) => {
+    return locations.find(l => l.id === id)?.name || id || "غير محدد";
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row gap-6 p-4 md:p-8 animate-fade-in">
       {/* Sidebar - Categories */}
@@ -226,6 +233,19 @@ export function InventoryDashboard() {
             ))}
           </nav>
         </div>
+
+        {/* Storage Guide Tip */}
+        <Alert className="bg-blue-50 border-blue-200">
+          <Info className="h-4 w-4 text-blue-600" />
+          <AlertTitle className="text-blue-800 text-xs font-bold">نصيحة التخزين</AlertTitle>
+          <AlertDescription className="text-blue-700 text-[10px] leading-tight mt-1">
+            قسم المخزن الرئيسي إلى مناطق: 
+            (أ) للمواد الثقيلة، 
+            (ب) للمعدات، 
+            (ج) للسلامة، 
+            (د) للكهرباء.
+          </AlertDescription>
+        </Alert>
 
         {/* Quick Stats Sidebar Card */}
         <Card className="mt-auto bg-primary text-primary-foreground border-none overflow-hidden relative shadow-xl rounded-2xl">
@@ -332,8 +352,19 @@ export function InventoryDashboard() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>موقع المشروع الحالي</Label>
-                        <Input value={newProdLocation} onChange={(e) => setNewProdLocation(e.target.value)} placeholder="مثلاً: مشروع الرياض المركزي" />
+                        <Label>الموقع (التخزين أو المشروع)</Label>
+                        <Select onValueChange={setNewProdLocation} value={newProdLocation}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="اختر الموقع" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {locations.map(loc => (
+                              <SelectItem key={loc.id} value={loc.id}>
+                                {loc.name} {loc.type === 'warehouse' ? '(مخزن)' : '(موقع)'}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
 
                       <div className="space-y-2">
@@ -341,7 +372,7 @@ export function InventoryDashboard() {
                         <Input value={newProdSupplier} onChange={(e) => setNewProdSupplier(e.target.value)} placeholder="اسم الشركة الموردة" />
                       </div>
 
-                      {activeCategory?.id === '2' && ( // للمعدات الثقيلة فقط مثلاً أو حسب الحاجة
+                      {activeCategory?.id === '2' && ( 
                         <>
                           <div className="space-y-2">
                             <Label>حالة المعدة</Label>
@@ -414,7 +445,7 @@ export function InventoryDashboard() {
                     {product.projectLocation && (
                       <div className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" />
-                        <span>الموقع: {product.projectLocation}</span>
+                        <span className="truncate">الموقع: {getLocationName(product.projectLocation)}</span>
                       </div>
                     )}
                     {product.supplierName && (
