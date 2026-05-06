@@ -55,7 +55,8 @@ import {
   DialogTitle, 
   DialogTrigger,
   DialogFooter,
-  DialogClose
+  DialogClose,
+  DialogDescription
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { 
@@ -76,7 +77,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import Link from 'next/link';
 
 const categoryIcons: Record<string, React.ReactNode> = {
@@ -277,6 +278,10 @@ export function InventoryDashboard() {
                 <Button variant="ghost" size="icon" className="rounded-xl"><Menu className="w-6 h-6" /></Button>
               </SheetTrigger>
               <SheetContent side="right" className="p-0 w-72 border-none">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>القائمة الجانبية</SheetTitle>
+                  <SheetDescription>روابط التنقل في النظام</SheetDescription>
+                </SheetHeader>
                 <SidebarContent />
               </SheetContent>
             </Sheet>
@@ -404,7 +409,10 @@ export function InventoryDashboard() {
       {/* Dialogs */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="sm:max-w-[500px] rounded-3xl" dir="rtl">
-          <DialogHeader><DialogTitle className="text-2xl font-black text-slate-900">إضافة صنف جديد</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black text-slate-900">إضافة صنف جديد</DialogTitle>
+            <DialogDescription>أدخل تفاصيل الخامة لإضافتها للمخزن</DialogDescription>
+          </DialogHeader>
           <div className="grid gap-6 py-6">
             <div className="space-y-2"><Label className="font-bold">التصنيف</Label>
               <Select onValueChange={setFormCategoryId} value={formCategoryId}>
@@ -429,7 +437,10 @@ export function InventoryDashboard() {
 
       <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>
         <DialogContent className="sm:max-w-[420px] rounded-3xl" dir="rtl">
-          <DialogHeader><DialogTitle className="text-2xl font-black flex items-center gap-3"><SendHorizontal className="w-6 h-6 text-blue-600" /> طلب صرف مواد</DialogTitle></DialogHeader>
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black flex items-center gap-3"><SendHorizontal className="w-6 h-6 text-blue-600" /> طلب صرف مواد</DialogTitle>
+            <DialogDescription>أدخل الكمية وكود المشروع لطلب الصرف</DialogDescription>
+          </DialogHeader>
           <div className="grid gap-6 py-6">
             <div className="bg-blue-50 p-5 rounded-2xl border border-blue-100">
               <p className="text-xs text-blue-600 font-bold mb-1">المادة المختارة:</p>
