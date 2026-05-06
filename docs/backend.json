@@ -5,105 +5,54 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Category",
       "type": "object",
-      "description": "يمثل تصنيفًا للمخزون داخل شركة المقاولات، مثل مواد البناء الأساسية أو المعدات الثقيلة. يسهل تنظيم وإدارة الأصناف المتشابهة.",
+      "description": "يمثل تصنيفًا للمخزون داخل شركة المقاولات.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "المعرف الفريد لتصنيف المخزون."
-        },
-        "name": {
-          "type": "string",
-          "description": "اسم التصنيف، مثل 'مواد البناء الأساسية' أو 'المعدات الثقيلة'. يستخدم للعرض والتنظيم."
-        },
-        "description": {
-          "type": "string",
-          "description": "وصف تفصيلي للتصنيف والغرض منه، يشرح أنواع المنتجات التي تندرج تحته."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "تاريخ ووقت إنشاء سجل التصنيف.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "تاريخ ووقت آخر تحديث لسجل التصنيف.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "name", "description", "createdAt", "updatedAt"]
     },
     "Product": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
       "type": "object",
-      "description": "يمثل منتجًا أو صنفًا معينًا في المخزون، مرتبطًا بتصنيف محدد، ويشمل تفاصيل فنية وكميات وأسعار وموقع التخزين.",
+      "description": "يمثل منتجًا في المخزون مع حد أمان للتنبيه.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "المعرف الفريد للمنتج."
-        },
-        "name": {
-          "type": "string",
-          "description": "اسم المنتج، مثل 'الأسمنت البورتلاندي' أو 'حديد تسليح 12مم'."
-        },
-        "description": {
-          "type": "string",
-          "description": "وصف فني دقيق للمنتج يشمل المواصفات القياسية."
-        },
-        "quantity": {
-          "type": "number",
-          "description": "الكمية الحالية للمنتج المتوفرة في المخزون."
-        },
-        "price": {
-          "type": "number",
-          "description": "سعر الوحدة للمنتج لاستخدامه في حساب قيمة المخزون."
-        },
-        "unitOfMeasure": {
-          "type": "string",
-          "description": "وحدة القياس (طن، متر، كيس...)."
-        },
-        "location": {
-          "type": "string",
-          "description": "موقع تخزين الصنف (مثل: موقع التجمع، موقع العاصمة)."
-        },
-        "categoryId": {
-          "type": "string",
-          "description": "مرجع إلى المعرف الفريد للتصنيف الذي ينتمي إليه هذا المنتج."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "تاريخ ووقت إنشاء سجل المنتج.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "تاريخ ووقت آخر تحديث لسجل المنتج.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "quantity": { "type": "number" },
+        "minThreshold": { "type": "number", "description": "حد الأمان للتنبيه بالنقص." },
+        "price": { "type": "number" },
+        "unitOfMeasure": { "type": "string" },
+        "location": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "quantity",
-        "price",
-        "location",
-        "categoryId",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "name", "quantity", "minThreshold", "location", "categoryId", "createdAt", "updatedAt"]
+    },
+    "Log": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Log",
+      "type": "object",
+      "description": "سجل العمليات والنشاطات داخل النظام.",
+      "properties": {
+        "id": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userEmail", "action", "details", "createdAt"]
     },
     "MaterialRequest": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "MaterialRequest",
       "type": "object",
-      "description": "يمثل طلب صرف مواد من قبل مهندس الموقع.",
       "properties": {
         "id": { "type": "string" },
         "productId": { "type": "string" },
@@ -111,7 +60,7 @@
         "categoryId": { "type": "string" },
         "quantity": { "type": "number" },
         "projectCode": { "type": "string" },
-        "location": { "type": "string", "description": "الموقع الذي يطلب الصرف إليه." },
+        "location": { "type": "string" },
         "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "ForwardedToProcurement"] },
         "createdAt": { "type": "string", "format": "date-time" }
       }
@@ -120,7 +69,6 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PurchaseRequest",
       "type": "object",
-      "description": "يمثل طلب شراء لمسؤول المشتريات.",
       "properties": {
         "id": { "type": "string" },
         "productName": { "type": "string" },
@@ -135,75 +83,44 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "ToolCustody",
       "type": "object",
-      "description": "يمثل سجل عهدة أداة أو معدة لمهندس.",
       "properties": {
         "id": { "type": "string" },
-        "toolName": { "type": "string", "description": "اسم الأداة (شنيور، ميزان، إلخ)." },
-        "engineerName": { "type": "string", "description": "اسم المهندس المستلم." },
-        "status": { "type": "string", "enum": ["Received", "Returned"], "description": "حالة العهدة." },
+        "toolName": { "type": "string" },
+        "engineerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["Received", "Returned"] },
         "receivedAt": { "type": "string", "format": "date-time" },
         "returnedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "toolName", "engineerName", "status", "receivedAt"]
+      }
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/categories/{categoryId}",
-        "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/backend/entities/Category"
-          },
-          "description": "Collection for all inventory categories."
-        }
+        "path": "/categories/{categoryId}/products/{productId}",
+        "definition": { "entityName": "Product", "schema": { "$ref": "#/backend/entities/Product" }, "description": "Inventory products." }
       },
       {
-        "path": "/categories/{categoryId}/products/{productId}",
-        "definition": {
-          "entityName": "Product",
-          "schema": {
-            "$ref": "#/backend/entities/Product"
-          },
-          "description": "Subcollection for products belonging to a specific category."
-        }
+        "path": "/logs/{logId}",
+        "definition": { "entityName": "Log", "schema": { "$ref": "#/backend/entities/Log" }, "description": "Activity logs." }
       },
       {
         "path": "/requests/{requestId}",
-        "definition": {
-          "entityName": "MaterialRequest",
-          "schema": {
-            "$ref": "#/backend/entities/MaterialRequest"
-          },
-          "description": "Collection for material issue requests from engineers."
-        }
+        "definition": { "entityName": "MaterialRequest", "schema": { "$ref": "#/backend/entities/MaterialRequest" }, "description": "Material requests." }
       },
       {
         "path": "/purchase_requests/{purchaseId}",
-        "definition": {
-          "entityName": "PurchaseRequest",
-          "schema": {
-            "$ref": "#/backend/entities/PurchaseRequest"
-          },
-          "description": "Collection for purchase requests managed by the procurement officer."
-        }
+        "definition": { "entityName": "PurchaseRequest", "schema": { "$ref": "#/backend/entities/PurchaseRequest" }, "description": "Purchase requests." }
       },
       {
         "path": "/tools_custody/{custodyId}",
-        "definition": {
-          "entityName": "ToolCustody",
-          "schema": {
-            "$ref": "#/backend/entities/ToolCustody"
-          },
-          "description": "Collection for tracking tool custodies for engineers."
-        }
+        "definition": { "entityName": "ToolCustody", "schema": { "$ref": "#/backend/entities/ToolCustody" }, "description": "Tools custody." }
+      },
+      {
+        "path": "/categories/{categoryId}",
+        "definition": { "entityName": "Category", "schema": { "$ref": "#/backend/entities/Category" }, "description": "Categories." }
       }
     ]
   }

@@ -17,7 +17,8 @@ import {
   Zap,
   ShieldCheck,
   Settings,
-  Hammer
+  Hammer,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -59,11 +60,11 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
     { name: 'عهدة الأدوات', href: '/custody', icon: <Hammer className="w-5 h-5" /> },
     { name: 'قائمة المشتريات', href: '/purchases', icon: <ShoppingBag className="w-5 h-5" />, adminOnly: true },
     { name: 'التقارير والإحصائيات', href: '/reports', icon: <BarChart3 className="w-5 h-5" />, adminOnly: true },
+    { name: 'سجل العمليات', href: '/logs', icon: <History className="w-5 h-5" />, adminOnly: true },
   ];
 
   return (
     <div className="flex flex-col h-full bg-slate-900 text-slate-100 shadow-2xl overflow-hidden no-print">
-      {/* Header - Fixed */}
       <div className="p-6 pb-4">
         <div className="flex items-center gap-3 mb-6">
           <div className="bg-primary text-white p-2 rounded-xl shadow-lg">
@@ -73,7 +74,6 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
         </div>
       </div>
 
-      {/* Navigation - Scrollable Area */}
       <nav className="flex-1 overflow-y-auto px-6 space-y-2 custom-scrollbar">
         <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-4 px-2">القائمة الرئيسية</p>
         <div className="flex flex-col gap-2">
@@ -116,7 +116,6 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
         </div>
       </nav>
 
-      {/* Footer - Fixed at bottom */}
       <div className="p-6 pt-4 border-t border-slate-800 bg-slate-900">
         {!isAdmin ? (
           <Button 
