@@ -41,7 +41,8 @@ import {
   updateDocumentNonBlocking,
   deleteDocumentNonBlocking,
   setDocumentNonBlocking,
-  addDocumentNonBlocking
+  addDocumentNonBlocking,
+  initiateAnonymousSignIn
 } from '@/firebase';
 import { collection, doc, collectionGroup, serverTimestamp } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
@@ -122,7 +123,6 @@ export function InventoryDashboard() {
   
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isAiLoading, setIsAiLoading] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
 
@@ -138,6 +138,13 @@ export function InventoryDashboard() {
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [requestQty, setRequestQty] = useState(1);
   const [projectCode, setProjectCode] = useState('');
+
+  // تفعيل تسجيل الدخول المجهول تلقائياً لضمان وجود جلسة
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
 
   const isAdmin = !!user && !user.isAnonymous;
 
@@ -172,7 +179,10 @@ export function InventoryDashboard() {
   };
 
   const handleAddProduct = () => {
-    if (!isAdmin) return;
+    if (!isAdmin) {
+      toast({ title: "صلاحيات محدودة", description: "يجب تسجيل الدخول كمدير لإضافة أصناف", variant: "destructive" });
+      return;
+    }
     if (!newProdName || !formCategoryId) {
       toast({ title: "خطأ", description: "يرجى ملء البيانات المطلوبة", variant: "destructive" });
       return;
@@ -230,14 +240,12 @@ export function InventoryDashboard() {
   const handleApproveRequest = (request: any) => {
     if (!isAdmin) return;
     
-    // 1. Update request status
     const requestRef = doc(firestore, 'requests', request.id);
     updateDocumentNonBlocking(requestRef, {
       status: 'Approved',
       updatedAt: serverTimestamp()
     });
 
-    // 2. Deduct from inventory
     const productRef = doc(firestore, 'categories', request.categoryId, 'products', request.productId);
     const product = products?.find(p => p.id === request.productId);
     if (product) {
@@ -314,6 +322,12 @@ export function InventoryDashboard() {
         </nav>
 
         <div className="mt-auto space-y-4">
+          {categories?.length === 0 && isAdmin && (
+            <Button variant="outline" className="w-full border-dashed gap-2" onClick={handleSeedData}>
+              <Database className="w-4 h-4" /> تهيئة التصنيفات
+            </Button>
+          )}
+
           <Alert className="bg-emerald-50 border-emerald-200">
             <ClipboardList className="h-4 w-4 text-emerald-600" />
             <AlertTitle className="text-emerald-800 text-sm font-bold">ملخص الحالة</AlertTitle>
@@ -330,7 +344,7 @@ export function InventoryDashboard() {
             </Button>
           ) : (
             <Button variant="ghost" className="w-full h-12 rounded-xl gap-2 text-destructive hover:bg-red-50" onClick={() => signOut(auth)}>
-              <LogOut className="w-5 h-5" /> خروج
+              <LogOut className="w-5 h-5" /> خروج ({user?.email?.split('@')[0]})
             </Button>
           )}
         </div>
@@ -411,6 +425,8 @@ export function InventoryDashboard() {
                 <TableBody>
                   {isProdsLoading ? (
                     <TableRow><TableCell colSpan={4} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                  ) : filteredProducts.length === 0 ? (
+                    <TableRow><TableCell colSpan={4} className="h-48 text-center text-muted-foreground">لا توجد أصناف تطابق بحثك</TableCell></TableRow>
                   ) : filteredProducts.map(product => (
                     <TableRow key={product.id} className="hover:bg-slate-50 transition-colors group">
                       <TableCell className="text-right">
@@ -471,7 +487,7 @@ export function InventoryDashboard() {
                     <TableRow><TableCell colSpan={5} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
                   ) : requests?.length === 0 ? (
                     <TableRow><TableCell colSpan={5} className="h-48 text-center text-muted-foreground">لا توجد طلبات صرف حالياً</TableCell></TableRow>
-                  ) : requests?.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(request => (
+                  ) : [...(requests || [])].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(request => (
                     <TableRow key={request.id}>
                       <TableCell className="text-right font-bold">{request.productName}</TableCell>
                       <TableCell className="text-right font-bold text-blue-600">{request.quantity}</TableCell>

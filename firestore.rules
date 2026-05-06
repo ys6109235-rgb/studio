@@ -2,30 +2,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * قواعد حماية PARTVAULT - وضع التطوير
-     */
-
-    match /categories/{categoryId} {
+    // السماح بالقراءة والكتابة لجميع المستخدمين (بما في ذلك الزوار غير المسجلين)
+    // هذا الوضع مثالي لمرحلة التطوير والبروتوتايب لضمان عمل كافة الوظائف
+    match /{document=**} {
       allow read, write: if true;
-
-      match /products/{productId} {
-        allow read, write: if true;
-      }
-    }
-
-    match /requests/{requestId} {
-      allow read, write: if true;
-    }
-
-    match /{path=**}/products/{productId} {
-      allow read, write: if true;
-    }
-
-    match /app_roles/inventory_manager/{uid} {
-      allow read: if true;
-      allow write: if false;
     }
   }
 }
