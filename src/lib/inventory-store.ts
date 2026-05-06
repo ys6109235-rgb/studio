@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -10,7 +11,7 @@ export interface Product {
   categoryId: string;
   createdAt: number;
   unitOfMeasure?: string;
-  projectLocation?: string; // سيشير الآن إلى معرف الموقع
+  projectLocation?: string;
   supplierName?: string;
   equipmentStatus?: string;
   lastInspectionDate?: string;
@@ -48,56 +49,34 @@ const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'p1',
     name: 'حديد تسليح 12مم',
-    description: 'أسياخ حديد تسليح عالية المقاومة، درجة B500B-R طبقاً للمواصفات القياسية. طول السيخ 12 متر. يستخدم في تسليح البلاطات والكمرات لضمان متانة الهيكل الإنشائي.',
-    quantity: 25,
+    description: 'أسياخ حديد تسليح عالية المقاومة، رتبة B500B-R. تمتاز بقدرة عالية على التحمل ومقاومة الشد، تستخدم في تسليح الهياكل الخرسانية الأساسية (الأعمدة والكمرات).',
+    quantity: 100,
     categoryId: '1',
     unitOfMeasure: 'طن',
     projectLocation: 'loc-main',
-    supplierName: 'عز الدخيلة للصلب',
+    supplierName: 'شركة الصلب الوطنية',
     createdAt: Date.now()
   },
   {
     id: 'p2',
     name: 'أسمنت بورتلاندي عادي',
-    description: 'أسمنت بورتلاندي رتبة 42.5N معبأ في أكياس 50 كجم. متوافق مع المواصفات القياسية المصرية والأوروبية. يمتاز بزمن شك ابتدائي مثالي وقوة ضغط عالية.',
-    quantity: 500,
+    description: 'أسمنت رتبة 42.5N معبأ في أكياس 50 كجم. يتميز بسرعة التصلد وقوة الضغط العالية، مثالي لأعمال الخرسانة المسلحة والمباني.',
+    quantity: 100,
     categoryId: '1',
     unitOfMeasure: 'حبة',
     projectLocation: 'loc-main',
-    supplierName: 'أسمنت لافارج',
+    supplierName: 'مصنع أسمنت المدينة',
     createdAt: Date.now()
   },
   {
-    id: 'p3',
-    name: 'كابلات كهرباء نحاس 4 مم',
-    description: 'كابلات نحاسية معزولة PVC، مقطع عرضي 4 مم². موصلات نحاسية نقية 99.9%. مناسبة لتمديدات القوى والبرايز وتتحمل درجات حرارة تشغيل تصل إلى 70 درجة مئوية.',
-    quantity: 15,
-    categoryId: '3',
-    unitOfMeasure: 'لفة',
-    projectLocation: 'loc-site-a',
-    supplierName: 'السويدي للكابلات',
-    createdAt: Date.now()
-  },
-  {
-    id: 'p4',
-    name: 'طوب أسمنتي مصمت 25سم',
-    description: 'طوب أسمنتي مصمت مقاس 25×12×6 سم. يتميز بمقاومة عالية للكسر وامتصاص منخفض للماء. مثالي لأعمال بناء الحوائط الحاملة والأسوار.',
-    quantity: 2000,
+    id: 'p_redbrick',
+    name: 'طوب أحمر مفرغ',
+    description: 'طوب أحمر فخاري مقاس 20×10×10 سم. خفيف الوزن وعازل للحرارة، يستخدم في بناء الحوائط الداخلية والخارجية لتقليل الأحمال على الهيكل الإنشائي.',
+    quantity: 100,
     categoryId: '1',
     unitOfMeasure: 'حبة',
-    projectLocation: 'loc-site-b',
-    supplierName: 'مصنع الطوب الحديث',
-    createdAt: Date.now()
-  },
-  {
-    id: 'p5',
-    name: 'مواسير PVC قطر 4 بوصة',
-    description: 'مواسير صرف صحي بلاستيك (PVC) قطر 4 بوصة، سمك 3.2 مم (Class 4). مقاومة للكيماويات والصدأ، وتتحمل ضغوط العمل الشاقة في تمديدات الصرف.',
-    quantity: 80,
-    categoryId: '1',
-    unitOfMeasure: 'متر',
-    projectLocation: 'loc-site-c',
-    supplierName: 'شركة الشريف للبلاستيك',
+    projectLocation: 'loc-site-a',
+    supplierName: 'مصانع الفخار الحديثة',
     createdAt: Date.now()
   }
 ];
