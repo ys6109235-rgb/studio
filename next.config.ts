@@ -1,11 +1,13 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
   typescript: {
+    // يتجاهل أخطاء التايب سكربت أثناء البلد لضمان سرعة الرفع، مع الاعتماد على npm run typecheck محلياً
     ignoreBuildErrors: true,
   },
   eslint: {
+    // يتجاهل أخطاء الـ Lint أثناء البلد لتجنب توقف الرفع بسبب ملاحظات التنسيق
     ignoreDuringBuilds: true,
   },
   images: {
@@ -30,6 +32,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // تحسينات إضافية للإنتاج
+  poweredByHeader: false,
+  reactStrictMode: true,
 };
 
 export default nextConfig;
