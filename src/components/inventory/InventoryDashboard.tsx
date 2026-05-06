@@ -27,7 +27,8 @@ import {
   ShoppingBag,
   ExternalLink,
   Menu,
-  Home
+  Home,
+  Activity
 } from 'lucide-react';
 import { 
   useFirestore, 
