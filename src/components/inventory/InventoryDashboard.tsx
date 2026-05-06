@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -221,10 +220,10 @@ export function InventoryDashboard() {
               {stats.pendingRequests > 0 && <Badge className="mr-auto bg-red-500">{stats.pendingRequests}</Badge>}
             </Button>
 
-            <Link href="/procurement" className="w-full">
+            <Link href="/purchases" className="w-full">
               <Button variant="ghost" className="w-full justify-start gap-3 h-12 rounded-xl hover:bg-slate-800">
                 <ShoppingBag className="w-5 h-5 text-orange-400" />
-                <span className="font-bold">طلبات الشراء</span>
+                <span className="font-bold">قائمة المشتريات</span>
               </Button>
             </Link>
           </>
@@ -278,9 +277,9 @@ export function InventoryDashboard() {
                 <Button variant="ghost" size="icon" className="rounded-xl"><Menu className="w-6 h-6" /></Button>
               </SheetTrigger>
               <SheetContent side="right" className="p-0 w-72 border-none">
-                <SheetHeader className="sr-only">
-                  <SheetTitle>القائمة الجانبية</SheetTitle>
-                  <SheetDescription>روابط التنقل في النظام</SheetDescription>
+                <SheetHeader>
+                  <SheetTitle className="sr-only">القائمة الجانبية</SheetTitle>
+                  <SheetDescription className="sr-only">روابط التنقل في النظام</SheetDescription>
                 </SheetHeader>
                 <SidebarContent />
               </SheetContent>
