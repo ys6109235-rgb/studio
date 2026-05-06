@@ -55,42 +55,49 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
       badge: pendingRequestsCount > 0 ? pendingRequestsCount : null,
       adminOnly: true 
     },
-    { name: 'المشتريات', href: '/purchases', icon: <ShoppingBag className="w-5 h-5" />, adminOnly: true },
+    { name: 'قائمة المشتريات', href: '/purchases', icon: <ShoppingBag className="w-5 h-5" />, adminOnly: true },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 p-6 shadow-2xl">
-      <div className="flex items-center gap-3 mb-10">
-        <div className="bg-primary text-white p-2 rounded-xl shadow-lg">
-          <Layers className="w-6 h-6" />
+    <div className="flex flex-col h-full bg-slate-900 text-slate-100 shadow-2xl overflow-hidden">
+      {/* Header - Fixed */}
+      <div className="p-6 pb-4">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="bg-primary text-white p-2 rounded-xl shadow-lg">
+            <Layers className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-black tracking-tight">PartVault</h1>
         </div>
-        <h1 className="text-2xl font-black tracking-tight">PartVault</h1>
       </div>
 
-      <nav className="flex flex-col gap-2 flex-1">
-        {navItems.map((item) => {
-          if (item.adminOnly && !isAdmin) return null;
-          const isActive = pathname === item.href;
-          return (
-            <Link key={item.href} href={item.href}>
-              <Button 
-                variant="ghost" 
-                className={cn(
-                  "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200",
-                  isActive ? "bg-primary text-white shadow-lg" : "hover:bg-slate-800 text-slate-400"
-                )}
-              >
-                {item.icon}
-                <span className="font-bold">{item.name}</span>
-                {item.badge && <Badge className="mr-auto bg-red-500">{item.badge}</Badge>}
-              </Button>
-            </Link>
-          );
-        })}
+      {/* Navigation - Scrollable Area */}
+      <nav className="flex-1 overflow-y-auto px-6 space-y-2 custom-scrollbar">
+        <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-4 px-2">القائمة الرئيسية</p>
+        <div className="flex flex-col gap-2">
+          {navItems.map((item) => {
+            if (item.adminOnly && !isAdmin) return null;
+            const isActive = pathname === item.href;
+            return (
+              <Link key={item.href} href={item.href}>
+                <Button 
+                  variant="ghost" 
+                  className={cn(
+                    "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200",
+                    isActive ? "bg-primary text-white shadow-lg" : "hover:bg-slate-800 text-slate-400"
+                  )}
+                >
+                  {item.icon}
+                  <span className="font-bold">{item.name}</span>
+                  {item.badge && <Badge className="mr-auto bg-red-500">{item.badge}</Badge>}
+                </Button>
+              </Link>
+            );
+          })}
+        </div>
 
         <div className="mt-8 pt-6 border-t border-slate-800">
           <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-4 px-2">التصنيفات</p>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 pb-6">
             {categories?.map(cat => (
               <Button 
                 key={cat.id}
@@ -106,7 +113,8 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
         </div>
       </nav>
 
-      <div className="mt-auto pt-6 border-t border-slate-800">
+      {/* Footer - Fixed at bottom */}
+      <div className="p-6 pt-4 border-t border-slate-800 bg-slate-900">
         {!isAdmin ? (
           <Button 
             variant="outline" 
