@@ -1,0 +1,10 @@
+{
+  "placeholderImages": [
+    {
+      "id": "inventory-hero",
+      "description": "Modern construction inventory warehouse with steel and tools",
+      "imageUrl": "https://picsum.photos/seed/inventory/1200/600",
+      "imageHint": "construction inventory"
+    }
+  ]
+}
