@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A GenAI agent that generates relevant product examples with concise descriptions for a given inventory category.
+ * @fileOverview A GenAI agent that generates relevant product examples with technical descriptions for a given construction inventory category.
  *
  * - generateProductExamples - A function that handles the product example generation process.
  * - GenerateProductExamplesInput - The input type for the generateProductExamples function.
@@ -19,9 +19,9 @@ const GenerateProductExamplesOutputSchema = z.object({
   productExamples: z.array(
     z.object({
       name: z.string().describe('The name of the product example, in Arabic.'),
-      description: z.string().describe('A concise description or use of the product example, in Arabic.'),
+      description: z.string().describe('A technical and detailed description including specifications, in Arabic.'),
     })
-  ).describe('An array of product examples with their names and descriptions.'),
+  ).describe('An array of product examples with their names and technical descriptions.'),
 });
 export type GenerateProductExamplesOutput = z.infer<typeof GenerateProductExamplesOutputSchema>;
 
@@ -33,14 +33,19 @@ const prompt = ai.definePrompt({
   name: 'generateProductExamplesPrompt',
   input: {schema: GenerateProductExamplesInputSchema},
   output: {schema: GenerateProductExamplesOutputSchema},
-  prompt: `أنت مساعد ذكاء اصطناعي متخصص في إدارة المخزون لشركة مقاولات.
+  prompt: `أنت مساعد ذكاء اصطناعي خبير في هندسة التشييد وإدارة مخازن المقاولات.
 
-مهمتك هي توليد 3-5 أمثلة لمنتجات ذات صلة لفئة المخزون المحددة، مع وصف موجز لكل منتج يوضح استخدامه أو خصائصه.
-يجب أن تكون جميع الأمثلة والأوصاف باللغة العربية.
+مهمتك هي توليد 3-5 أمثلة لمنتجات احترافية لفئة المخزون المحددة. 
+يجب أن يكون الوصف تقنياً ودقيقاً للغاية، بحيث يشمل:
+1. المواصفات القياسية (مثل الرتبة، القطر، أو المادة المصنعة).
+2. الاستخدام الهندسي الأساسي في الموقع.
+3. تفاصيل تهم أمين المخزن (مثل طريقة التعبئة أو الحفظ).
+
+يجب أن تكون جميع الأمثلة والأوصاف باللغة العربية الفصحى والمهنية.
 
 فئة المخزون: {{{categoryName}}}
 
-أمثلة على المنتج:`,
+أمثلة المنتجات المقترحة:`,
 });
 
 const generateProductExamplesFlow = ai.defineFlow(
