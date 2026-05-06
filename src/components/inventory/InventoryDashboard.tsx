@@ -96,13 +96,6 @@ const UNITS = [
   { id: 'كيس', name: 'كيس' },
 ];
 
-const DEFAULT_CATEGORIES = [
-  { id: 'cat-base', name: 'مواد بناء أساسية', icon: 'Construction', description: 'الأسمنت، الحديد، الطوب والخرسانة' },
-  { id: 'cat-equip', name: 'معدات ثقيلة', icon: 'Truck', description: 'الرافعات، الجرافات والمولدات' },
-  { id: 'cat-elec', name: 'أدوات كهربائية', icon: 'Zap', description: 'الكابلات، المحولات والتمديدات' },
-  { id: 'cat-parts', name: 'قطع غيار', icon: 'Settings', description: 'قطع غيار المعدات والآلات الميكانيكية' },
-];
-
 const LOW_STOCK_THRESHOLD = 10;
 
 export function InventoryDashboard() {
@@ -382,6 +375,7 @@ export function InventoryDashboard() {
                           {request.status === 'Pending' && <Badge className="bg-amber-50 text-amber-700 border-amber-200 gap-1"><Clock className="w-3 h-3" /> قيد المراجعة</Badge>}
                           {request.status === 'Approved' && <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1"><CheckCircle2 className="w-3 h-3" /> تم الاعتماد</Badge>}
                           {request.status === 'Rejected' && <Badge className="bg-red-50 text-red-700 border-red-200 gap-1"><XCircle className="w-3 h-3" /> مرفوض</Badge>}
+                          {request.status === 'ForwardedToProcurement' && <Badge className="bg-orange-50 text-orange-700 border-orange-200 gap-1"><ShoppingBag className="w-3 h-3" /> حول للمشتريات</Badge>}
                         </TableCell>
                         {isAdmin && (
                           <TableCell className="text-center">
