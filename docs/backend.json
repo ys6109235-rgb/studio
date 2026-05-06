@@ -42,7 +42,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Product",
       "type": "object",
-      "description": "يمثل منتجًا أو صنفًا معينًا في المخزون، مرتبطًا بتصنيف محدد، ويشمل تفاصيل فنية وكميات وأسعار.",
+      "description": "يمثل منتجًا أو صنفًا معينًا في المخزون، مرتبطًا بتصنيف محدد، ويشمل تفاصيل فنية وكميات وأسعار وموقع التخزين.",
       "properties": {
         "id": {
           "type": "string",
@@ -68,6 +68,10 @@
           "type": "string",
           "description": "وحدة القياس (طن، متر، كيس...)."
         },
+        "location": {
+          "type": "string",
+          "description": "موقع تخزين الصنف (مثل: موقع التجمع، موقع العاصمة)."
+        },
         "categoryId": {
           "type": "string",
           "description": "مرجع إلى المعرف الفريد للتصنيف الذي ينتمي إليه هذا المنتج."
@@ -89,6 +93,7 @@
         "description",
         "quantity",
         "price",
+        "location",
         "categoryId",
         "createdAt",
         "updatedAt"
@@ -106,6 +111,7 @@
         "categoryId": { "type": "string" },
         "quantity": { "type": "number" },
         "projectCode": { "type": "string" },
+        "location": { "type": "string", "description": "الموقع الذي يطلب الصرف إليه." },
         "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected", "ForwardedToProcurement"] },
         "createdAt": { "type": "string", "format": "date-time" }
       }

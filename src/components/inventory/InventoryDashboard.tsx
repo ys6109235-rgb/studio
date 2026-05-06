@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   Package, 
@@ -13,7 +13,9 @@ import {
   SendHorizontal,
   Clock,
   CheckCircle2,
-  ShoppingBag
+  ShoppingBag,
+  MapPin,
+  Filter
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -78,20 +80,25 @@ export function InventoryDashboard() {
   
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [locationFilter, setLocationFilter] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('inventory');
 
+  // Form states
   const [newProdName, setNewProdName] = useState('');
   const [newProdDesc, setNewProdDesc] = useState('');
   const [newProdQty, setNewProdQty] = useState(100);
   const [newProdPrice, setNewProdPrice] = useState(0);
   const [newProdUnit, setNewProdUnit] = useState('طن');
+  const [newProdLocation, setNewProdLocation] = useState('');
   const [formCategoryId, setFormCategoryId] = useState<string>('');
 
+  // Request states
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [requestQty, setRequestQty] = useState(1);
   const [projectCode, setProjectCode] = useState('');
+  const [requestLocation, setRequestLocation] = useState('');
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -113,15 +120,24 @@ export function InventoryDashboard() {
   const requestsQuery = useMemoFirebase(() => collection(firestore, 'requests'), [firestore]);
   const { data: requests, isLoading: isRequestsLoading } = useCollection(requestsQuery);
 
-  const filteredProducts = products?.filter(p => 
-    p.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    p.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  // Get unique locations for the filter
+  const uniqueLocations = useMemo(() => {
+    if (!products) return [];
+    const locs = new Set(products.map(p => p.location).filter(Boolean));
+    return Array.from(locs);
+  }, [products]);
+
+  const filteredProducts = products?.filter(p => {
+    const matchesSearch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                         p.description?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesLocation = locationFilter === 'all' || p.location === locationFilter;
+    return matchesSearch && matchesLocation;
+  }) || [];
 
   const handleAddProduct = () => {
     if (!isAdmin) return;
-    if (!newProdName || !formCategoryId) {
-      toast({ title: "خطأ", description: "يرجى ملء البيانات المطلوبة", variant: "destructive" });
+    if (!newProdName || !formCategoryId || !newProdLocation) {
+      toast({ title: "خطأ", description: "يرجى ملء البيانات المطلوبة بما في ذلك الموقع", variant: "destructive" });
       return;
     }
     const prodId = Math.random().toString(36).substring(7);
@@ -133,10 +149,12 @@ export function InventoryDashboard() {
       quantity: Number(newProdQty),
       price: Number(newProdPrice),
       unitOfMeasure: newProdUnit,
+      location: newProdLocation,
       categoryId: formCategoryId,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true });
+    
     toast({ title: "تم الإضافة", description: "تم إضافة الصنف بنجاح" });
     setIsAddDialogOpen(false);
     // Reset form
@@ -144,6 +162,7 @@ export function InventoryDashboard() {
     setNewProdDesc('');
     setNewProdQty(100);
     setNewProdPrice(0);
+    setNewProdLocation('');
   };
 
   const handleApproveRequest = (request: any) => {
@@ -184,7 +203,7 @@ export function InventoryDashboard() {
       </div>
 
       <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <div className="relative flex-1">
+        <div className="relative flex-[2]">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input 
             placeholder="البحث عن المواد..." 
@@ -193,7 +212,25 @@ export function InventoryDashboard() {
             onChange={(e) => setSearchTerm(e.target.value)} 
           />
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 hide-scrollbar">
+        
+        <div className="flex-[1]">
+          <Select value={locationFilter} onValueChange={setLocationFilter}>
+            <SelectTrigger className="h-12 rounded-2xl bg-white border-slate-200">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-slate-400" />
+                <SelectValue placeholder="تصفية حسب الموقع" />
+              </div>
+            </SelectTrigger>
+            <SelectContent className="rounded-xl">
+              <SelectItem value="all">كل المواقع</SelectItem>
+              {uniqueLocations.map(loc => (
+                <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 hide-scrollbar flex-[2]">
           <Button 
             variant={activeCategoryId === null ? "default" : "outline"} 
             className="rounded-2xl h-12 px-6 whitespace-nowrap"
@@ -223,14 +260,15 @@ export function InventoryDashboard() {
                   <TableRow>
                     <TableHead className="text-right font-bold py-6">اسم المادة</TableHead>
                     <TableHead className="text-right font-bold">التصنيف</TableHead>
+                    <TableHead className="text-right font-bold">الموقع</TableHead>
                     <TableHead className="text-right font-bold">الكمية</TableHead>
                     <TableHead className="text-right font-bold">سعر الوحدة</TableHead>
                     <TableHead className="text-center font-bold">الإجراءات</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isProdsLoading ? <TableRow><TableCell colSpan={5} className="h-64 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
-                  : filteredProducts.length === 0 ? <TableRow><TableCell colSpan={5} className="h-64 text-center text-slate-400">لا توجد أصناف</TableCell></TableRow>
+                  {isProdsLoading ? <TableRow><TableCell colSpan={6} className="h-64 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                  : filteredProducts.length === 0 ? <TableRow><TableCell colSpan={6} className="h-64 text-center text-slate-400">لا توجد أصناف تطابق البحث</TableCell></TableRow>
                   : filteredProducts.map(product => (
                     <TableRow key={product.id} className="hover:bg-slate-50/50 group">
                       <TableCell className="py-6">
@@ -241,6 +279,12 @@ export function InventoryDashboard() {
                       </TableCell>
                       <TableCell><Badge variant="secondary" className="bg-slate-100 text-slate-600 border-none">{categories?.find(c => c.id === product.categoryId)?.name || "عام"}</Badge></TableCell>
                       <TableCell>
+                        <div className="flex items-center gap-1 text-slate-600">
+                          <MapPin className="w-3 h-3 text-primary" />
+                          <span className="text-xs font-medium">{product.location}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-2">
                           <span className={`text-xl font-black ${Number(product.quantity) <= LOW_STOCK_THRESHOLD ? 'text-red-600' : 'text-slate-900'}`}>{product.quantity}</span>
                           <span className="text-xs text-slate-400 font-bold">{product.unitOfMeasure}</span>
@@ -250,7 +294,7 @@ export function InventoryDashboard() {
                       <TableCell className="font-bold text-slate-700">{product.price?.toLocaleString()} ر.س</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-center gap-2">
-                          <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true);}} variant="outline" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl gap-2 font-bold h-9">
+                          <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true); setRequestLocation(product.location);}} variant="outline" size="sm" className="bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl gap-2 font-bold h-9">
                             <SendHorizontal className="w-4 h-4" /> طلب صرف
                           </Button>
                           {isAdmin && (
@@ -273,14 +317,17 @@ export function InventoryDashboard() {
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex flex-col">
                     <span className="font-bold text-slate-900">{product.name}</span>
-                    <span className="text-xs text-slate-400">{categories?.find(c => c.id === product.categoryId)?.name || "عام"}</span>
+                    <div className="flex items-center gap-1 text-xs text-slate-400">
+                       <MapPin className="w-3 h-3" />
+                       <span>{product.location}</span>
+                    </div>
                   </div>
                   <Badge className={Number(product.quantity) <= LOW_STOCK_THRESHOLD ? "bg-red-50 text-red-600 border-red-100" : "bg-emerald-50 text-emerald-600 border-emerald-100"}>
                     {product.quantity} {product.unitOfMeasure}
                   </Badge>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true);}} className="flex-1 bg-blue-600 rounded-xl h-10 text-xs font-bold gap-2">
+                  <Button onClick={() => {setSelectedProduct(product); setIsRequestDialogOpen(true); setRequestLocation(product.location);}} className="flex-1 bg-blue-600 rounded-xl h-10 text-xs font-bold gap-2">
                     <SendHorizontal className="w-4 h-4" /> طلب صرف
                   </Button>
                   {isAdmin && (
@@ -302,19 +349,26 @@ export function InventoryDashboard() {
                   <TableRow>
                     <TableHead className="text-right font-bold py-6">المادة</TableHead>
                     <TableHead className="text-right font-bold">الكمية</TableHead>
-                    <TableHead className="text-right font-bold">المشروع</TableHead>
+                    <TableHead className="text-right font-bold">كود المشروع</TableHead>
+                    <TableHead className="text-right font-bold">الموقع الموجه إليه</TableHead>
                     <TableHead className="text-right font-bold">الحالة</TableHead>
                     {isAdmin && <TableHead className="text-center font-bold">الإجراء</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isRequestsLoading ? <TableRow><TableCell colSpan={5} className="h-64 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
-                  : requests?.length === 0 ? <TableRow><TableCell colSpan={5} className="h-64 text-center text-slate-400">لا توجد طلبات</TableCell></TableRow>
+                  {isRequestsLoading ? <TableRow><TableCell colSpan={6} className="h-64 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto opacity-20" /></TableCell></TableRow>
+                  : requests?.length === 0 ? <TableRow><TableCell colSpan={6} className="h-64 text-center text-slate-400">لا توجد طلبات</TableCell></TableRow>
                   : [...(requests || [])].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(request => (
                     <TableRow key={request.id}>
                       <TableCell className="py-6 font-bold">{request.productName}</TableCell>
                       <TableCell className="font-bold text-blue-600">{request.quantity}</TableCell>
-                      <TableCell className="text-xs text-slate-500">{request.projectCode}</TableCell>
+                      <TableCell className="text-xs text-slate-500 font-bold">{request.projectCode}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-xs text-slate-500">
+                          <MapPin className="w-3 h-3" />
+                          <span>{request.location}</span>
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn(
                           "gap-1",
@@ -364,6 +418,17 @@ export function InventoryDashboard() {
               </Select>
             </div>
             <div className="space-y-1.5"><Label className="font-bold">اسم المادة</Label><Input className="h-11 rounded-xl" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} /></div>
+            
+            <div className="space-y-1.5">
+              <Label className="font-bold">الموقع (موقع التجمع، موقع العاصمة...)</Label>
+              <Input 
+                className="h-11 rounded-xl" 
+                placeholder="أدخل اسم الموقع"
+                value={newProdLocation} 
+                onChange={(e) => setNewProdLocation(e.target.value)} 
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5"><Label className="font-bold">الكمية</Label><Input className="h-11 rounded-xl" type="number" value={newProdQty} onChange={(e) => setNewProdQty(Number(e.target.value))} /></div>
               <div className="space-y-1.5"><Label className="font-bold">سعر الوحدة (ر.س)</Label><Input className="h-11 rounded-xl" type="number" value={newProdPrice} onChange={(e) => setNewProdPrice(Number(e.target.value))} /></div>
@@ -383,20 +448,34 @@ export function InventoryDashboard() {
         <DialogContent className="w-[95vw] max-w-[420px] rounded-3xl" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl md:text-2xl font-black flex items-center gap-3"><SendHorizontal className="w-5 h-5 md:w-6 md:h-6 text-blue-600" /> طلب صرف مواد</DialogTitle>
-            <DialogDescription>أدخل الكمية وكود المشروع لطلب الصرف</DialogDescription>
+            <DialogDescription>أدخل الكمية وتفاصيل الموقع لطلب الصرف</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100">
               <p className="text-xs text-blue-600 font-bold mb-1">المادة المختارة:</p>
               <p className="text-lg font-black text-slate-900">{selectedProduct?.name}</p>
-              <p className="text-[10px] text-blue-400 mt-1">الرصيد المتاح: {selectedProduct?.quantity} {selectedProduct?.unitOfMeasure}</p>
+              <div className="flex justify-between items-center mt-1">
+                <p className="text-[10px] text-blue-400">الرصيد: {selectedProduct?.quantity} {selectedProduct?.unitOfMeasure}</p>
+                <p className="text-[10px] text-blue-400 font-bold">الموقع الحالي: {selectedProduct?.location}</p>
+              </div>
             </div>
             <div className="space-y-1.5"><Label className="font-bold">الكمية المطلوبة</Label><Input className="h-11 rounded-xl" type="number" min="1" value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} /></div>
-            <div className="space-y-1.5"><Label className="font-bold">كود المشروع / اسم الموقع</Label><Input className="h-11 rounded-xl" placeholder="مثال: PRJ-2024-X" value={projectCode} onChange={(e) => setProjectCode(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label className="font-bold">كود المشروع / اسم الموقع الموجه إليه</Label><Input className="h-11 rounded-xl" placeholder="مثال: PRJ-2024-X" value={projectCode} onChange={(e) => setProjectCode(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label className="font-bold">موقع العمل (للتأكيد)</Label><Input className="h-11 rounded-xl" placeholder="مثلاً: موقع العاصمة" value={requestLocation} onChange={(e) => setRequestLocation(e.target.value)} /></div>
           </div>
           <DialogFooter><Button onClick={() => {
-            if (!requestQty || !projectCode) return;
-            addDocumentNonBlocking(collection(firestore, 'requests'), { productId: selectedProduct.id, productName: selectedProduct.name, categoryId: selectedProduct.categoryId, quantity: Number(requestQty), projectCode, status: 'Pending', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            if (!requestQty || !projectCode || !requestLocation) return;
+            addDocumentNonBlocking(collection(firestore, 'requests'), { 
+              productId: selectedProduct.id, 
+              productName: selectedProduct.name, 
+              categoryId: selectedProduct.categoryId, 
+              quantity: Number(requestQty), 
+              projectCode, 
+              location: requestLocation,
+              status: 'Pending', 
+              createdAt: serverTimestamp(), 
+              updatedAt: serverTimestamp() 
+            });
             toast({ title: "تم إرسال الطلب بنجاح" });
             setIsRequestDialogOpen(false);
           }} className="bg-blue-600 hover:bg-blue-700 w-full h-12 md:h-14 rounded-2xl text-base md:text-lg font-black shadow-lg">إرسال طلب الصرف</Button></DialogFooter>
