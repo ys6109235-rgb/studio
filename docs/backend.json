@@ -130,6 +130,21 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "ToolCustody": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ToolCustody",
+      "type": "object",
+      "description": "يمثل سجل عهدة أداة أو معدة لمهندس.",
+      "properties": {
+        "id": { "type": "string" },
+        "toolName": { "type": "string", "description": "اسم الأداة (شنيور، ميزان، إلخ)." },
+        "engineerName": { "type": "string", "description": "اسم المهندس المستلم." },
+        "status": { "type": "string", "enum": ["Received", "Returned"], "description": "حالة العهدة." },
+        "receivedAt": { "type": "string", "format": "date-time" },
+        "returnedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "toolName", "engineerName", "status", "receivedAt"]
     }
   },
   "auth": {
@@ -178,6 +193,16 @@
             "$ref": "#/backend/entities/PurchaseRequest"
           },
           "description": "Collection for purchase requests managed by the procurement officer."
+        }
+      },
+      {
+        "path": "/tools_custody/{custodyId}",
+        "definition": {
+          "entityName": "ToolCustody",
+          "schema": {
+            "$ref": "#/backend/entities/ToolCustody"
+          },
+          "description": "Collection for tracking tool custodies for engineers."
         }
       }
     ]

@@ -16,7 +16,8 @@ import {
   Truck,
   Zap,
   ShieldCheck,
-  Settings
+  Settings,
+  Hammer
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -55,6 +56,7 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
       badge: pendingRequestsCount > 0 ? pendingRequestsCount : null,
       adminOnly: true 
     },
+    { name: 'عهدة الأدوات', href: '/custody', icon: <Hammer className="w-5 h-5" /> },
     { name: 'قائمة المشتريات', href: '/purchases', icon: <ShoppingBag className="w-5 h-5" />, adminOnly: true },
     { name: 'التقارير والإحصائيات', href: '/reports', icon: <BarChart3 className="w-5 h-5" />, adminOnly: true },
   ];
