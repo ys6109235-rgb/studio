@@ -13,7 +13,8 @@ import {
   Filter,
   PackageSearch,
   PackageOpen,
-  ArrowUpDown
+  Sparkles,
+  Check
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -61,14 +62,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-
-const UNITS = [
-  { id: 'طن', name: 'طن' },
-  { id: 'متر', name: 'متر' },
-  { id: 'سيخ', name: 'سيخ' },
-  { id: 'حبة', name: 'حبة' },
-  { id: 'كيس', name: 'كيس' },
-];
+import { generateProductExamples } from '@/ai/flows/generate-product-examples';
+import { Textarea } from '@/components/ui/textarea';
 
 export function InventoryDashboard() {
   const firestore = useFirestore();
@@ -85,6 +80,10 @@ export function InventoryDashboard() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('inventory');
+
+  // AI Suggestion State
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<{name: string, description: string}[]>([]);
 
   const [newProdName, setNewProdName] = useState('');
   const [newProdDesc, setNewProdDesc] = useState('');
@@ -106,9 +105,6 @@ export function InventoryDashboard() {
     }
   }, [user, isUserLoading, auth]);
 
-  const userRole = userProfile?.role || 'Guest';
-  const canManageInventory = userRole === 'Admin' || userRole === 'Storekeeper';
-
   const categoriesQuery = useMemoFirebase(() => collection(firestore, 'categories'), [firestore]);
   const { data: categories } = useCollection(categoriesQuery);
 
@@ -117,6 +113,9 @@ export function InventoryDashboard() {
 
   const requestsQuery = useMemoFirebase(() => collection(firestore, 'requests'), [firestore]);
   const { data: requests, isLoading: isRequestsLoading } = useCollection(requestsQuery);
+
+  const userRole = userProfile?.role || 'Guest';
+  const canManageInventory = userRole === 'Admin' || userRole === 'Storekeeper';
 
   const uniqueLocations = useMemo(() => {
     if (!products) return [];
@@ -134,13 +133,33 @@ export function InventoryDashboard() {
     }) || [];
   }, [products, searchTerm, activeCategoryId, locationFilter]);
 
-  const createLog = (action: string, details: string) => {
-    addDocumentNonBlocking(collection(firestore, 'logs'), {
-      userEmail: user?.email || 'Anonymous',
-      action,
-      details,
-      createdAt: serverTimestamp()
-    });
+  const handleAIRequest = async () => {
+    if (!formCategoryId) {
+      toast({ title: "تنبيه", description: "يرجى اختيار التصنيف أولاً ليتمكن الذكاء الاصطناعي من تقديم اقتراحات دقيقة.", variant: "destructive" });
+      return;
+    }
+
+    const category = categories?.find(c => c.id === formCategoryId);
+    if (!category) return;
+
+    setIsGeneratingAI(true);
+    setAiSuggestions([]);
+    
+    try {
+      const result = await generateProductExamples({ categoryName: category.name });
+      setAiSuggestions(result.productExamples);
+      toast({ title: "تم توليد الاقتراحات", description: "اطلع على الخيارات المقترحة بالأسفل" });
+    } catch (error) {
+      toast({ title: "خطأ", description: "فشل الاتصال بخدمة الذكاء الاصطناعي، يرجى المحاولة لاحقاً", variant: "destructive" });
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  };
+
+  const selectAISuggestion = (suggestion: {name: string, description: string}) => {
+    setNewProdName(suggestion.name);
+    setNewProdDesc(suggestion.description);
+    setAiSuggestions([]);
   };
 
   const handleAddProduct = () => {
@@ -166,7 +185,6 @@ export function InventoryDashboard() {
       updatedAt: serverTimestamp()
     }, { merge: true });
     
-    createLog('إضافة صنف', `قام بإضافة صنف جديد: ${newProdName} في موقع ${newProdLocation}`);
     toast({ title: "تم الإضافة", description: "تم إضافة الصنف بنجاح" });
     setIsAddDialogOpen(false);
     resetForm();
@@ -179,12 +197,12 @@ export function InventoryDashboard() {
     setNewProdMinThreshold(10);
     setNewProdPrice(0);
     setNewProdLocation('');
+    setAiSuggestions([]);
   };
 
   const handleDeleteProduct = (product: any) => {
     if (!canManageInventory) return;
     deleteDocumentNonBlocking(doc(firestore, 'categories', product.categoryId, 'products', product.id));
-    createLog('حذف صنف', `قام بحذف الصنف: ${product.name} من موقع ${product.location}`);
     toast({ title: "تم الحذف", description: "تم حذف الصنف بنجاح" });
   };
 
@@ -197,12 +215,9 @@ export function InventoryDashboard() {
         quantity: Math.max(0, (Number(product.quantity) || 0) - Number(request.quantity)),
         updatedAt: serverTimestamp()
       });
-      createLog('اعتماد صرف', `تم اعتماد صرف ${request.quantity} من ${request.productName} لمشروع ${request.projectCode}`);
     }
     toast({ title: "تمت الموافقة", description: "تم اعتماد الطلب وخصم الكمية" });
   };
-
-  if (isUserLoading) return <div className="flex h-screen items-center justify-center bg-white"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
 
   const EmptyState = ({ message }: { message: string }) => (
     <motion.div 
@@ -477,21 +492,73 @@ export function InventoryDashboard() {
         </TabsContent>
       </Tabs>
 
-      {/* Dialogs remain mostly the same but with improved styling */}
+      {/* Add Product Dialog with AI */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="w-[95vw] max-w-[500px] rounded-3xl" dir="rtl">
+        <DialogContent className="w-[95vw] max-w-[550px] rounded-3xl" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl font-black">إضافة صنف جديد للمخزن</DialogTitle>
-            <DialogDescription>أدخل تفاصيل المادة والموقع بدقة لضمان صحة الجرد</DialogDescription>
+            <DialogDescription>أدخل تفاصيل المادة أو استخدم الذكاء الاصطناعي للاقتراح</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-1.5"><Label className="font-bold">التصنيف الرئيسي</Label>
-              <Select onValueChange={setFormCategoryId} value={formCategoryId}>
-                <SelectTrigger className="h-12 rounded-xl border-slate-200"><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
-                <SelectContent className="rounded-xl">{categories?.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}</SelectContent>
-              </Select>
+          <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-1.5">
+              <Label className="font-bold">التصنيف الرئيسي</Label>
+              <div className="flex gap-2">
+                <Select onValueChange={setFormCategoryId} value={formCategoryId}>
+                  <SelectTrigger className="h-12 rounded-xl border-slate-200 flex-1">
+                    <SelectValue placeholder="اختر التصنيف" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl">
+                    {categories?.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  onClick={handleAIRequest} 
+                  disabled={isGeneratingAI}
+                  className="h-12 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 gap-2 font-bold"
+                >
+                  {isGeneratingAI ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  <span>اقتراح ذكي</span>
+                </Button>
+              </div>
             </div>
-            <div className="space-y-1.5"><Label className="font-bold">اسم المادة</Label><Input className="h-12 rounded-xl border-slate-200" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} /></div>
+
+            {aiSuggestions.length > 0 && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100 space-y-3"
+              >
+                <p className="text-xs font-black text-indigo-800">اقتراحات الذكاء الاصطناعي للفئة المختارة:</p>
+                <div className="flex flex-col gap-2">
+                  {aiSuggestions.map((s, i) => (
+                    <Button 
+                      key={i} 
+                      variant="ghost" 
+                      className="justify-start h-auto py-3 px-4 bg-white hover:bg-indigo-50 rounded-xl border border-indigo-100/50 flex flex-col items-start gap-1"
+                      onClick={() => selectAISuggestion(s)}
+                    >
+                      <span className="font-bold text-slate-900 text-sm">{s.name}</span>
+                      <span className="text-[10px] text-slate-500 text-right line-clamp-1">{s.description}</span>
+                    </Button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label className="font-bold">اسم المادة</Label>
+              <Input className="h-12 rounded-xl border-slate-200" value={newProdName} onChange={(e) => setNewProdName(e.target.value)} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="font-bold">الوصف التقني</Label>
+              <Textarea 
+                className="rounded-xl border-slate-200 min-h-[100px]" 
+                placeholder="أدخل مواصفات المادة..." 
+                value={newProdDesc} 
+                onChange={(e) => setNewProdDesc(e.target.value)} 
+              />
+            </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5"><Label className="font-bold">الكمية المتاحة</Label><Input className="h-12 rounded-xl border-slate-200" type="number" value={newProdQty} onChange={(e) => setNewProdQty(Number(e.target.value))} /></div>
@@ -500,7 +567,11 @@ export function InventoryDashboard() {
             
             <div className="space-y-1.5"><Label className="font-bold">موقع التخزين / المشروع</Label><Input className="h-12 rounded-xl border-slate-200" placeholder="مثال: مخزن التجمع" value={newProdLocation} onChange={(e) => setNewProdLocation(e.target.value)} /></div>
           </div>
-          <DialogFooter><Button onClick={handleAddProduct} className="bg-slate-900 hover:bg-slate-800 w-full h-14 rounded-2xl text-lg font-black shadow-lg transition-all">حفظ البيانات</Button></DialogFooter>
+          <DialogFooter>
+            <Button onClick={handleAddProduct} className="bg-slate-900 hover:bg-slate-800 w-full h-14 rounded-2xl text-lg font-black shadow-lg transition-all">
+              حفظ بيانات الصنف
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -535,7 +606,6 @@ export function InventoryDashboard() {
               createdAt: serverTimestamp(), 
               updatedAt: serverTimestamp() 
             });
-            createLog('طلب صرف', `تم تقديم طلب صرف ${requestQty} من ${selectedProduct.name} لمشروع ${projectCode}`);
             toast({ title: "تم إرسال الطلب", description: "سيتم مراجعة الطلب من قبل أمين المخزن" });
             setIsRequestDialogOpen(false);
           }} className="bg-blue-600 hover:bg-blue-700 w-full h-14 rounded-2xl text-lg font-black shadow-lg transition-all">إرسال الطلب الآن</Button></DialogFooter>

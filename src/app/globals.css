@@ -65,7 +65,7 @@
   }
 }
 
-/* Custom Scrollbar - Advanced & Clean */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -83,11 +83,6 @@
   @apply bg-slate-400;
 }
 
-/* Hide Scrollbar for special areas if needed */
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
@@ -100,17 +95,39 @@
   @apply bg-slate-600;
 }
 
-/* Animations for Tables and Cards */
-.animate-slide-up {
-  @apply animate-in fade-in slide-in-from-bottom-2 duration-500;
-}
-
+/* Print Utilities */
 @media print {
   .no-print {
     display: none !important;
   }
-  main {
+  
+  body {
+    background: white !important;
     padding: 0 !important;
     margin: 0 !important;
   }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  header, aside {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Animations */
+.animate-slide-up {
+  @apply animate-in fade-in slide-in-from-bottom-2 duration-500;
 }

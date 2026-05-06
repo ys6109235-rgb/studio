@@ -11,7 +11,8 @@ import {
   Boxes, 
   FileText,
   PieChart,
-  PackageSearch
+  PackageSearch,
+  Layers
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -42,6 +43,7 @@ import {
   PieChart as RechartsPieChart,
   Pie
 } from 'recharts';
+import { cn } from '@/lib/utils';
 
 export default function ReportsPage() {
   const firestore = useFirestore();
@@ -80,7 +82,24 @@ export default function ReportsPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-8 animate-in fade-in duration-500 relative">
+        {/* Print Header (Visible only on print) */}
+        <div className="hidden print:flex items-center justify-between mb-12 border-b-2 border-slate-900 pb-8">
+          <div className="flex items-center gap-4">
+            <div className="bg-slate-900 text-white p-3 rounded-2xl">
+              <Layers className="w-10 h-10" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-black text-slate-900">PartVault</h1>
+              <p className="text-slate-500 font-bold">تقرير حالة المخزون الدوري</p>
+            </div>
+          </div>
+          <div className="text-left font-bold text-slate-400">
+            <p>تاريخ التقرير: {new Date().toLocaleDateString('ar-SA')}</p>
+            <p>النظام: إدارة موارد المقاولات</p>
+          </div>
+        </div>
+
         <header className="flex flex-col md:flex-row items-center justify-between gap-6 no-print">
           <div className="flex items-center gap-4 text-right w-full md:w-auto">
             <div className="bg-slate-900 text-white p-3 rounded-2xl shadow-xl">
@@ -111,9 +130,9 @@ export default function ReportsPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {stats.map((stat, i) => (
-            <Card key={i} className="border-none shadow-sm rounded-3xl overflow-hidden hover:shadow-md transition-all">
+            <Card key={i} className="border-none shadow-sm rounded-3xl overflow-hidden hover:shadow-md transition-all print:border print:shadow-none">
               <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-4 no-print">
                   <div className="p-3 bg-slate-50 rounded-2xl">{stat.icon}</div>
                   <Badge variant="outline" className="text-[10px] rounded-lg">محدث</Badge>
                 </div>
@@ -172,19 +191,19 @@ export default function ReportsPage() {
           </Card>
         </div>
 
-        <Card className="rounded-3xl border-none shadow-xl overflow-hidden bg-white">
-          <CardHeader className="bg-slate-50 border-b p-8">
+        <Card className="rounded-3xl border-none shadow-xl overflow-hidden bg-white print:shadow-none print:border">
+          <CardHeader className="bg-slate-50 border-b p-8 print:bg-white">
             <div className="flex items-center gap-3">
-              <PackageSearch className="w-6 h-6 text-primary" />
+              <PackageSearch className="w-6 h-6 text-primary no-print" />
               <div>
-                <CardTitle className="text-xl font-bold">ملخص الجرد والنواقص</CardTitle>
-                <CardDescription>قائمة شاملة مع تسليط الضوء على الأصناف الحرجة</CardDescription>
+                <CardTitle className="text-xl font-bold">ملخص الجرد والنواقص الشامل</CardTitle>
+                <CardDescription>قائمة المواد مع تحديد الأصناف التي تتطلب تدخلاً فورياً</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
-              <TableHeader className="bg-slate-50/50">
+              <TableHeader className="bg-slate-50/50 print:bg-slate-100">
                 <TableRow>
                   <TableHead className="text-right font-bold py-6">اسم المادة</TableHead>
                   <TableHead className="text-right font-bold">الموقع</TableHead>
@@ -197,7 +216,7 @@ export default function ReportsPage() {
                 {products?.map(product => {
                   const isLow = Number(product.quantity) <= (Number(product.minThreshold) || 0);
                   return (
-                    <TableRow key={product.id} className={cn("hover:bg-slate-50/50", isLow && "bg-red-50")}>
+                    <TableRow key={product.id} className={cn("hover:bg-slate-50/50", isLow && "bg-red-50/50 print:bg-red-50")}>
                       <TableCell className="py-6 font-bold text-slate-900">{product.name}</TableCell>
                       <TableCell className="text-slate-500 font-medium">{product.location}</TableCell>
                       <TableCell className={cn("font-black", isLow ? "text-red-600" : "text-slate-900")}>
@@ -218,6 +237,12 @@ export default function ReportsPage() {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Print Footer */}
+        <div className="hidden print:block mt-12 text-center text-[10px] text-slate-400 border-t pt-8">
+          <p>تم استخراج هذا التقرير آلياً بواسطة نظام PartVault لإدارة المخزون.</p>
+          <p>© {new Date().getFullYear()} شركة المقاولات الحديثة - جميع الحقوق محفوظة.</p>
+        </div>
       </div>
     </AppLayout>
   );
