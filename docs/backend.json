@@ -1,6 +1,20 @@
 
 {
   "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "بيانات تعريف المستخدم وصلاحياته داخل النظام.",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["Engineer", "Storekeeper", "Procurement"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt"]
+    },
     "Category": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Category",
@@ -98,6 +112,10 @@
   },
   "firestore": {
     "structure": [
+      {
+        "path": "/users/{uid}",
+        "definition": { "entityName": "UserProfile", "schema": { "$ref": "#/backend/entities/UserProfile" }, "description": "User profile and roles." }
+      },
       {
         "path": "/categories/{categoryId}/products/{productId}",
         "definition": { "entityName": "Product", "schema": { "$ref": "#/backend/entities/Product" }, "description": "Inventory products." }
