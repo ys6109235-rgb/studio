@@ -9,7 +9,6 @@ import {
   TrendingUp, 
   AlertTriangle, 
   Boxes, 
-  DollarSign,
   FileText,
   PieChart
 } from 'lucide-react';
@@ -58,20 +57,16 @@ export default function ReportsPage() {
   const lowStockThreshold = 10;
   const lowStockItems = products?.filter(p => Number(p.quantity) <= lowStockThreshold) || [];
   
-  const totalInventoryValue = products?.reduce((acc, p) => acc + (Number(p.quantity) * (Number(p.price) || 0)), 0) || 0;
-
-  // التحضير للرسوم البيانية
+  // التحضير للرسوم البيانية بناءً على أعداد الأصناف فقط
   const chartData = categories?.map(cat => ({
     name: cat.name,
     count: products?.filter(p => p.categoryId === cat.id).length || 0,
-    value: products?.filter(p => p.categoryId === cat.id).reduce((acc, p) => acc + (Number(p.quantity) * (Number(p.price) || 0)), 0) || 0
   })) || [];
 
   const COLORS = ['#1e293b', '#10b981', '#3b82f6', '#f59e0b', '#ef4444'];
 
   const stats = [
     { title: 'إجمالي الأصناف', value: products?.length || 0, icon: <Boxes className="w-5 h-5 text-blue-500" />, sub: 'صنف مسجل' },
-    { title: 'قيمة المخزون', value: `${totalInventoryValue.toLocaleString()} ر.س`, icon: <DollarSign className="w-5 h-5 text-emerald-500" />, sub: 'تقديري' },
     { title: 'أصناف منخفضة', value: lowStockItems.length, icon: <AlertTriangle className="w-5 h-5 text-red-500" />, sub: 'تحت الحد الحرج' },
     { title: 'إجمالي الحركات', value: requests?.length || 0, icon: <TrendingUp className="w-5 h-5 text-slate-500" />, sub: 'طلب صرف' },
   ];
@@ -105,8 +100,8 @@ export default function ReportsPage() {
            <p className="text-slate-500">تاريخ التقرير: {new Date().toLocaleDateString('ar-SA')}</p>
         </div>
 
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Statistics Cards - Distributed in 3 columns */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {stats.map((stat, i) => (
             <Card key={i} className="border-none shadow-sm rounded-3xl overflow-hidden hover:shadow-md transition-all">
               <CardContent className="p-6">
@@ -159,7 +154,7 @@ export default function ReportsPage() {
           <Card className="rounded-3xl border-none shadow-sm p-6">
             <CardHeader className="p-0 mb-6">
               <CardTitle className="text-xl font-bold flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-emerald-500" /> قيمة المخزون لكل تصنيف
+                <BarChart3 className="w-5 h-5 text-emerald-500" /> عدد الأصناف لكل تصنيف
               </CardTitle>
             </CardHeader>
             <div className="h-[300px] w-full">
@@ -169,7 +164,7 @@ export default function ReportsPage() {
                   <XAxis dataKey="name" axisLine={false} tickLine={false} />
                   <YAxis hide />
                   <Tooltip cursor={{fill: '#f8fafc'}} />
-                  <Bar dataKey="value" radius={[10, 10, 0, 0]}>
+                  <Bar dataKey="count" radius={[10, 10, 0, 0]}>
                     {chartData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
@@ -187,7 +182,7 @@ export default function ReportsPage() {
               <FileText className="w-6 h-6 text-primary" />
               <div>
                 <CardTitle className="text-xl font-bold">ملخص جرد المخزن</CardTitle>
-                <CardDescription>قائمة شاملة بالكميات الحالية والقيمة التقديرية</CardDescription>
+                <CardDescription>قائمة شاملة بالكميات الحالية في كافة المواقع</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -197,30 +192,26 @@ export default function ReportsPage() {
                 <TableRow>
                   <TableHead className="text-right font-bold text-slate-700 py-6">اسم المادة</TableHead>
                   <TableHead className="text-right font-bold text-slate-700">التصنيف</TableHead>
-                  <TableHead className="text-right font-bold text-slate-700">الكمية</TableHead>
-                  <TableHead className="text-right font-bold text-slate-700">سعر الوحدة</TableHead>
-                  <TableHead className="text-right font-bold text-slate-700">القيمة الإجمالية</TableHead>
+                  <TableHead className="text-right font-bold text-slate-700">الموقع</TableHead>
+                  <TableHead className="text-right font-bold text-slate-700">الكمية الحالية</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isProdsLoading ? (
-                  <TableRow><TableCell colSpan={5} className="h-40 text-center">جاري التحميل...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="h-40 text-center">جاري التحميل...</TableCell></TableRow>
                 ) : products?.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="h-40 text-center">لا توجد بيانات</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="h-40 text-center">لا توجد بيانات</TableCell></TableRow>
                 ) : products?.map(product => (
                   <TableRow key={product.id} className="hover:bg-slate-50/50 transition-colors">
                     <TableCell className="py-6 font-bold text-slate-900">{product.name}</TableCell>
                     <TableCell className="text-slate-500">
                       {categories?.find(c => c.id === product.categoryId)?.name || "عام"}
                     </TableCell>
-                    <TableCell className="font-bold">
+                    <TableCell className="text-slate-500 font-medium">
+                      {product.location}
+                    </TableCell>
+                    <TableCell className="font-black text-slate-900">
                       {product.quantity} <span className="text-[10px] text-slate-400">{product.unitOfMeasure}</span>
-                    </TableCell>
-                    <TableCell className="text-slate-600 font-medium">
-                      {(Number(product.price) || 0).toLocaleString()} ر.س
-                    </TableCell>
-                    <TableCell className="font-black text-emerald-600">
-                      {(Number(product.quantity) * (Number(product.price) || 0)).toLocaleString()} ر.س
                     </TableCell>
                   </TableRow>
                 ))}
@@ -244,7 +235,7 @@ export default function ReportsPage() {
                 ) : lowStockItems.map(item => (
                   <TableRow key={item.id} className="hover:bg-red-50/30 transition-colors border-red-50">
                     <TableCell className="p-4 px-8 font-bold">{item.name}</TableCell>
-                    <TableCell className="p-4">الرصيد: <span className="text-red-600 font-black">{item.quantity}</span></TableCell>
+                    <TableCell className="p-4">الرصيد الحالي: <span className="text-red-600 font-black">{item.quantity}</span></TableCell>
                     <TableCell className="p-4 text-left">
                        <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none">يحتاج شراء فوراً</Badge>
                     </TableCell>
