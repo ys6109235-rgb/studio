@@ -1,12 +1,11 @@
-
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 
 export const metadata: Metadata = {
-  title: 'PartVault - إدارة مخزون المقاولات',
-  description: 'نظام إدارة المخزون المتقدم لشركات المقاولات',
+  title: 'الشركة العالمية للتجارة inco - إدارة المخزون',
+  description: 'نظام إدارة المخزون المتقدم للشركة العالمية للتجارة inco',
 };
 
 export default function RootLayout({

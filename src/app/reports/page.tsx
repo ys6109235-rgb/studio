@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -9,7 +8,6 @@ import {
   TrendingUp, 
   AlertTriangle, 
   Boxes, 
-  FileText,
   PieChart,
   PackageSearch,
   Layers
@@ -49,7 +47,7 @@ export default function ReportsPage() {
   const firestore = useFirestore();
 
   const productsQuery = useMemoFirebase(() => collectionGroup(firestore, 'products'), [firestore]);
-  const { data: products, isLoading: isProdsLoading } = useCollection(productsQuery);
+  const { data: products } = useCollection(productsQuery);
 
   const categoriesQuery = useMemoFirebase(() => collection(firestore, 'categories'), [firestore]);
   const { data: categories } = useCollection(categoriesQuery);
@@ -83,20 +81,19 @@ export default function ReportsPage() {
   return (
     <AppLayout>
       <div className="space-y-8 animate-in fade-in duration-500 relative">
-        {/* Print Header (Visible only on print) */}
         <div className="hidden print:flex items-center justify-between mb-12 border-b-2 border-slate-900 pb-8">
           <div className="flex items-center gap-4">
             <div className="bg-slate-900 text-white p-3 rounded-2xl">
               <Layers className="w-10 h-10" />
             </div>
             <div>
-              <h1 className="text-4xl font-black text-slate-900">PartVault</h1>
-              <p className="text-slate-500 font-bold">تقرير حالة المخزون الدوري</p>
+              <h1 className="text-3xl font-black text-slate-900">الشركة العالمية inco</h1>
+              <p className="text-slate-500 font-bold text-sm">تقرير حالة المخزون الدوري</p>
             </div>
           </div>
-          <div className="text-left font-bold text-slate-400">
+          <div className="text-left font-bold text-slate-400 text-xs">
             <p>تاريخ التقرير: {new Date().toLocaleDateString('ar-SA')}</p>
-            <p>النظام: إدارة موارد المقاولات</p>
+            <p>النظام: إدارة الموارد inco</p>
           </div>
         </div>
 
@@ -107,7 +104,7 @@ export default function ReportsPage() {
             </div>
             <div>
               <h1 className="text-3xl font-black text-slate-900">التقارير والتحليلات</h1>
-              <p className="text-slate-500 font-medium">مراقبة الكميات والحدود الحرجة للمخزن</p>
+              <p className="text-slate-500 font-medium">الشركة العالمية للتجارة inco</p>
             </div>
           </div>
           
@@ -122,7 +119,7 @@ export default function ReportsPage() {
               <AlertTriangle className="w-10 h-10" />
               <div>
                 <h3 className="text-xl font-black">تنبيه: هناك {lowStockItems.length} أصناف تجاوزت حد الأمان!</h3>
-                <p className="opacity-90 font-medium">يرجى مراجعة الجدول في الأسفل واتخاذ إجراءات الشراء اللازمة.</p>
+                <p className="opacity-90 font-medium">يرجى مراجعة الجدول في الأسفل.</p>
               </div>
             </div>
           </Card>
@@ -197,7 +194,7 @@ export default function ReportsPage() {
               <PackageSearch className="w-6 h-6 text-primary no-print" />
               <div>
                 <CardTitle className="text-xl font-bold">ملخص الجرد والنواقص الشامل</CardTitle>
-                <CardDescription>قائمة المواد مع تحديد الأصناف التي تتطلب تدخلاً فورياً</CardDescription>
+                <CardDescription>الشركة العالمية للتجارة inco</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -208,7 +205,6 @@ export default function ReportsPage() {
                   <TableHead className="text-right font-bold py-6">اسم المادة</TableHead>
                   <TableHead className="text-right font-bold">الموقع</TableHead>
                   <TableHead className="text-right font-bold">الكمية</TableHead>
-                  <TableHead className="text-right font-bold">حد الأمان</TableHead>
                   <TableHead className="text-right font-bold">الحالة</TableHead>
                 </TableRow>
               </TableHeader>
@@ -222,10 +218,9 @@ export default function ReportsPage() {
                       <TableCell className={cn("font-black", isLow ? "text-red-600" : "text-slate-900")}>
                         {product.quantity} <span className="text-[10px] text-slate-400">{product.unitOfMeasure}</span>
                       </TableCell>
-                      <TableCell className="text-slate-400 font-bold">{product.minThreshold || 0}</TableCell>
                       <TableCell>
                         {isLow ? (
-                          <Badge className="bg-red-600 text-white border-none">حرجة - نقص</Badge>
+                          <Badge className="bg-red-600 text-white border-none">نقص حاد</Badge>
                         ) : (
                           <Badge variant="outline" className="text-emerald-600 border-emerald-200">آمنة</Badge>
                         )}
@@ -238,10 +233,9 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        {/* Print Footer */}
         <div className="hidden print:block mt-12 text-center text-[10px] text-slate-400 border-t pt-8">
-          <p>تم استخراج هذا التقرير آلياً بواسطة نظام PartVault لإدارة المخزون.</p>
-          <p>© {new Date().getFullYear()} شركة المقاولات الحديثة - جميع الحقوق محفوظة.</p>
+          <p>تم استخراج هذا التقرير آلياً بواسطة نظام inco لإدارة المخزون.</p>
+          <p>© {new Date().getFullYear()} الشركة العالمية للتجارة inco - جميع الحقوق محفوظة.</p>
         </div>
       </div>
     </AppLayout>

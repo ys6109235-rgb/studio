@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -75,10 +74,10 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
     <div className="flex flex-col h-full bg-slate-900 text-slate-100 shadow-2xl overflow-hidden no-print">
       <div className="p-6 pb-4">
         <div className="flex items-center gap-3 mb-6">
-          <div className="bg-primary text-white p-2 rounded-xl shadow-lg">
+          <div className="bg-primary text-white p-2 rounded-xl shadow-lg shrink-0">
             <Layers className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight">PartVault</h1>
+          <h1 className="text-base font-black tracking-tight leading-tight">العالمية للتجارة inco</h1>
         </div>
       </div>
 
@@ -94,12 +93,12 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
                 <Button 
                   variant="ghost" 
                   className={cn(
-                    "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200 text-right",
+                    "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200 text-right px-3",
                     isActive ? "bg-primary text-white shadow-lg" : "hover:bg-slate-800 text-slate-400"
                   )}
                 >
                   {item.icon}
-                  <span className="font-bold flex-1">{item.name}</span>
+                  <span className="font-bold flex-1 text-sm">{item.name}</span>
                   {item.badge && <Badge className="mr-auto bg-red-500">{item.badge}</Badge>}
                 </Button>
               </Link>
@@ -115,7 +114,7 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
                 <Button 
                   key={cat.id}
                   variant="ghost" 
-                  className="justify-start gap-3 h-10 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-slate-800 text-right"
+                  className="justify-start gap-3 h-10 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-slate-800 text-right px-3"
                   onClick={() => router.push(`/inventory?category=${cat.id}`)}
                 >
                   {categoryIcons[cat.icon] || <Package className="w-4 h-4" />}

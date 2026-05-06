@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -42,8 +41,8 @@ export default function LoginPage() {
               <Layers className="w-8 h-8" />
             </div>
           </div>
-          <h1 className="text-3xl font-black text-primary">PartVault</h1>
-          <p className="text-muted-foreground">نظام إدارة مخزون المقاولات المتقدم</p>
+          <h1 className="text-2xl md:text-3xl font-black text-primary">الشركة العالمية للتجارة inco</h1>
+          <p className="text-muted-foreground">نظام إدارة المخزون المتقدم</p>
         </div>
 
         <Card className="border-none shadow-2xl rounded-3xl overflow-hidden">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -35,11 +34,9 @@ export default function SignupPage() {
     setIsLoading(true);
     
     try {
-      // 1. إنشاء الحساب في Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // 2. حفظ بيانات الملف الشخصي في Firestore
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         displayName: name,
@@ -50,10 +47,9 @@ export default function SignupPage() {
 
       toast({ 
         title: "تم إنشاء الحساب بنجاح", 
-        description: `مرحباً بك ${name} في نظام PartVault` 
+        description: `مرحباً بك ${name} في نظام الشركة العالمية inco` 
       });
 
-      // 3. التوجيه بناءً على الدور
       if (role === 'Engineer') {
         router.push('/inventory');
       } else if (role === 'Procurement') {
@@ -63,15 +59,11 @@ export default function SignupPage() {
       }
 
     } catch (error: any) {
-      console.error("Signup error:", error);
       let errorMessage = "حدث خطأ غير متوقع أثناء التسجيل.";
-      
       if (error.code === 'auth/email-already-in-use') {
-        errorMessage = "هذا البريد الإلكتروني مستخدم بالفعل من قبل حساب آخر.";
+        errorMessage = "هذا البريد الإلكتروني مستخدم بالفعل.";
       } else if (error.code === 'auth/weak-password') {
-        errorMessage = "كلمة المرور ضعيفة جداً، يرجى استخدام 6 أحرف على الأقل.";
-      } else if (error.code === 'auth/invalid-email') {
-        errorMessage = "البريد الإلكتروني المدخل غير صحيح.";
+        errorMessage = "كلمة المرور ضعيفة جداً.";
       }
       
       toast({ 
@@ -92,7 +84,7 @@ export default function SignupPage() {
               <Layers className="w-8 h-8" />
             </div>
           </div>
-          <h1 className="text-3xl font-black text-primary">PartVault</h1>
+          <h1 className="text-2xl md:text-3xl font-black text-primary">الشركة العالمية للتجارة inco</h1>
           <p className="text-muted-foreground">إنشاء حساب جديد في نظام المخزون</p>
         </div>
 
@@ -105,40 +97,15 @@ export default function SignupPage() {
             <form onSubmit={handleSignup} className="space-y-4">
               <div className="space-y-2 text-right">
                 <Label htmlFor="name">الاسم الكامل</Label>
-                <Input 
-                  id="name" 
-                  placeholder="الاسم الثلاثي" 
-                  required 
-                  className="rounded-xl h-11"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  disabled={isLoading}
-                />
+                <Input id="name" placeholder="الاسم الثلاثي" required className="rounded-xl h-11" value={name} onChange={(e) => setName(e.target.value)} disabled={isLoading} />
               </div>
               <div className="space-y-2 text-right">
                 <Label htmlFor="email">البريد الإلكتروني</Label>
-                <Input 
-                  id="email" 
-                  type="email" 
-                  placeholder="name@company.com" 
-                  required 
-                  className="rounded-xl h-11"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={isLoading}
-                />
+                <Input id="email" type="email" placeholder="name@company.com" required className="rounded-xl h-11" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
               </div>
               <div className="space-y-2 text-right">
                 <Label htmlFor="password">كلمة المرور</Label>
-                <Input 
-                  id="password" 
-                  type="password" 
-                  required 
-                  className="rounded-xl h-11"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                />
+                <Input id="password" type="password" required className="rounded-xl h-11" value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
               </div>
               <div className="space-y-2 text-right">
                 <Label htmlFor="role">المسمى الوظيفي / الدور</Label>
@@ -153,11 +120,7 @@ export default function SignupPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button 
-                type="submit" 
-                className="w-full h-12 mt-4 rounded-xl text-lg font-bold bg-primary hover:bg-primary/90 transition-all"
-                disabled={isLoading}
-              >
+              <Button type="submit" className="w-full h-12 mt-4 rounded-xl text-lg font-bold bg-primary hover:bg-primary/90 transition-all" disabled={isLoading}>
                 {isLoading ? <Loader2 className="animate-spin" /> : 'إنشاء الحساب'}
               </Button>
             </form>
@@ -166,10 +129,6 @@ export default function SignupPage() {
             <p className="text-sm text-muted-foreground text-center">
               لديك حساب بالفعل؟ <Link href="/login" className="text-primary font-bold hover:underline">سجل دخولك من هنا</Link>
             </p>
-            <Link href="/" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors">
-              <ArrowRight className="w-4 h-4" />
-              <span>العودة للوحة الرئيسية</span>
-            </Link>
           </CardFooter>
         </Card>
       </div>
