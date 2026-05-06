@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * PARTVAULT SECURITY RULES
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a Global Role-Based Access Control (RBAC) model for a construction
+     * inventory system. It prioritizes "Authorization Independence," meaning the security of 
+     * sub-resources (Products) does not depend on data fetched from parent resources (Categories),
+     * ensuring high performance and atomic rule evaluation.
+     * 
+     * DATA STRUCTURE:
+     * - /categories/{categoryId}: Top-level collection for inventory groupings.
+     * - /categories/{categoryId}/products/{productId}: Subcollection for specific technical items.
+     * - /app_roles/inventory_manager/{uid}: A dedicated DBAC (Database Access Control) collection 
+     *   where the presence of a UID document grants administrative write access.
+     * 
+     * KEY SECURITY DECISIONS:
+     * - Read Access: Granted to all authenticated users (Engineers, Storekeepers) to facilitate 
+     *   information sharing.
+     * - Write Access: Strictly restricted to users whose UID exists in the 'inventory_manager' 
+     *   role collection.
+     * - Relational Integrity: Enforces that document IDs and parent IDs (categoryId) stored 
+     *   within the data match the actual Firestore path to prevent data corruption.
+     * - Prototyping Mode: Schema types are not validated, but relational links are strictly enforced.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the request is from a signed-in user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the user has the 'inventory_manager' role by looking up 
+     * their UID in the app_roles collection.
+     */
+    function isInventoryManager() {
+      return isSignedIn() && exists(/databases/$(database)/documents/app_roles/inventory_manager/$(request.auth.uid));
+    }
+
+    /**
+     * @description Combines role check with existence check for updates and deletes.
+     */
+    function isExistingInventoryManager() {
+      return isInventoryManager() && resource != null;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Manages inventory categories (e.g., 'Basic Building Materials').
+     * @path /categories/{categoryId}
+     * @allow get, list: If user is signed in.
+     * @allow create: If user is an inventory manager and provides matching categoryId in data.
+     * @deny write: If user is not an inventory manager or attempts to modify the category ID.
+     * @principle Global RBAC for collection management and path-to-data consistency.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create: if isInventoryManager() && request.resource.data.id == categoryId;
+      allow update: if isExistingInventoryManager() && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingInventoryManager();
+
+      /**
+       * @description Manages specific products within a category (e.g., 'Rebar 12mm').
+       * @path /categories/{categoryId}/products/{productId}
+       * @allow get, list: If user is signed in.
+       * @allow create: If user is an inventory manager and data correctly references parent category and product ID.
+       * @deny create: If categoryId in the data does not match the URL path.
+       * @principle Authorization Independence (subcollection access doesn't require parent document read).
+       */
+      match /products/{productId} {
+        allow get, list: if isSignedIn();
+        allow create: if isInventoryManager() && request.resource.data.id == productId && request.resource.data.categoryId == categoryId;
+        allow update: if isExistingInventoryManager() && request.resource.data.id == resource.data.id && request.resource.data.categoryId == resource.data.categoryId;
+        allow delete: if isExistingInventoryManager();
+      }
+    }
+
+    /**
+     * @description A control collection for Role-Based Access Control (RBAC).
+     * @path /app_roles/inventory_manager/{uid}
+     * @allow get: If the user is checking their own role status.
+     * @deny list: To prevent user enumeration.
+     * @deny create, update, delete: Role management is handled by administrative processes.
+     * @principle DBAC (Database Access Control) using document existence as a permission flag.
+     */
+    match /app_roles/inventory_manager/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update, delete: if false; // TODO: Define administrative process for role assignment.
+    }
+  }
+}
