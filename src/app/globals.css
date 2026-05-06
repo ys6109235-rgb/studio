@@ -65,70 +65,52 @@
   }
 }
 
-/* Custom transitions and professional touches */
-.sidebar-link-active {
-  @apply bg-slate-800 text-emerald-400 border-r-4 border-emerald-400;
-}
-
-/* Scrollbar Styles */
+/* Custom Scrollbar - Advanced & Clean */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-transparent;
+  @apply bg-slate-100;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-300 rounded-full hover:bg-slate-400;
+  @apply bg-slate-300 rounded-full transition-colors;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-400;
+}
+
+/* Hide Scrollbar for special areas if needed */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  @apply bg-transparent;
-}
-
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  @apply bg-slate-700/50 rounded-full hover:bg-slate-600;
+  @apply bg-slate-700/50 rounded-full;
 }
 
-/* Hide scrollbar for Chrome, Safari and Opera */
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-600;
 }
 
-/* Hide scrollbar for IE, Edge and Firefox */
-.hide-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+/* Animations for Tables and Cards */
+.animate-slide-up {
+  @apply animate-in fade-in slide-in-from-bottom-2 duration-500;
 }
 
-/* Print Styles */
 @media print {
   .no-print {
     display: none !important;
   }
-  
-  aside, header {
-    display: none !important;
-  }
-  
   main {
     padding: 0 !important;
     margin: 0 !important;
-    width: 100% !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .card {
-    border: 1px solid #ddd !important;
-    box-shadow: none !important;
   }
 }
