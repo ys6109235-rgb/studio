@@ -105,6 +105,20 @@
         "receivedAt": { "type": "string", "format": "date-time" },
         "returnedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Comment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Comment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "displayName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "text", "createdAt"]
     }
   },
   "auth": {
@@ -127,6 +141,10 @@
       {
         "path": "/requests/{requestId}",
         "definition": { "entityName": "MaterialRequest", "schema": { "$ref": "#/backend/entities/MaterialRequest" }, "description": "Material requests." }
+      },
+      {
+        "path": "/requests/{requestId}/comments/{commentId}",
+        "definition": { "entityName": "Comment", "schema": { "$ref": "#/backend/entities/Comment" }, "description": "Comments on a material request." }
       },
       {
         "path": "/purchase_requests/{purchaseId}",

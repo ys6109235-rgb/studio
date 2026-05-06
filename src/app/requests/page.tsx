@@ -1,16 +1,16 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { 
   ClipboardList, 
   Clock, 
   CheckCircle2, 
-  XCircle, 
   ShoppingBag,
   Loader2,
-  PackageSearch
+  PackageSearch,
+  MessageSquare
 } from 'lucide-react';
 import { 
   useFirestore, 
@@ -32,14 +32,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription 
+} from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { RequestComments } from '@/components/requests/RequestComments';
 
 export default function RequestsPage() {
   const firestore = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
   const isAdmin = !!user && !user.isAnonymous;
+
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
 
   const requestsQuery = useMemoFirebase(() => collection(firestore, 'requests'), [firestore]);
   const { data: requests, isLoading } = useCollection(requestsQuery);
@@ -73,10 +83,15 @@ export default function RequestsPage() {
   return (
     <AppLayout>
       <div className="space-y-6 md:space-y-8 animate-in slide-in-from-bottom-4 duration-500">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900">طلبات صرف المواد</h1>
-          <p className="text-slate-500 text-sm">مراجعة واعتماد طلبات المهندسين من المواقع</p>
-        </div>
+        <header className="flex items-center gap-4">
+          <div className="bg-slate-900 p-3 rounded-2xl shadow-xl">
+            <ClipboardList className="w-8 h-8 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-black text-slate-900">طلبات صرف المواد</h1>
+            <p className="text-slate-500 text-sm">مراجعة واعتماد طلبات المهندسين من المواقع ومتابعة الملاحظات</p>
+          </div>
+        </header>
 
         {/* Desktop Table */}
         <div className="hidden md:block">
@@ -86,7 +101,7 @@ export default function RequestsPage() {
                 <PackageSearch className="w-6 h-6 text-primary" />
                 <div>
                   <CardTitle className="text-xl font-bold">قائمة الطلبات الواردة</CardTitle>
-                  <CardDescription>إدارة عمليات صرف المخزون والتحويل للمشتريات</CardDescription>
+                  <CardDescription>إدارة عمليات صرف المخزون والتحويل للمشتريات مع نظام تعليقات داخلي</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -108,7 +123,12 @@ export default function RequestsPage() {
                     <TableRow><TableCell colSpan={5} className="h-64 text-center text-slate-400">لا توجد طلبات صرف</TableCell></TableRow>
                   ) : [...(requests || [])].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(request => (
                     <TableRow key={request.id} className="hover:bg-slate-50/50 transition-colors">
-                      <TableCell className="py-6 font-black text-slate-900">{request.productName}</TableCell>
+                      <TableCell className="py-6">
+                        <div className="flex flex-col">
+                          <span className="font-black text-slate-900">{request.productName}</span>
+                          <span className="text-[10px] text-slate-400">بتاريخ: {request.createdAt?.toDate()?.toLocaleDateString('ar-SA')}</span>
+                        </div>
+                      </TableCell>
                       <TableCell className="font-bold text-slate-500">{request.projectCode}</TableCell>
                       <TableCell className="font-bold text-blue-600">{request.quantity}</TableCell>
                       <TableCell>
@@ -126,6 +146,15 @@ export default function RequestsPage() {
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="rounded-xl h-9 gap-2 text-slate-500 hover:bg-slate-100"
+                            onClick={() => setSelectedRequestId(request.id)}
+                          >
+                            <MessageSquare className="w-4 h-4" /> ملاحظات
+                          </Button>
+
                           {request.status === 'Pending' && isAdmin ? (
                             <>
                               <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 rounded-xl px-4 font-bold" onClick={() => handleApprove(request)}>موافقة</Button>
@@ -168,18 +197,39 @@ export default function RequestsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-blue-600">{request.quantity} وحدة</span>
-                  {request.status === 'Pending' && isAdmin && (
-                    <div className="flex gap-2">
-                       <Button size="sm" className="bg-emerald-600 h-9 rounded-xl text-xs" onClick={() => handleApprove(request)}>موافقة</Button>
-                       <Button size="sm" variant="outline" className="text-orange-600 border-orange-200 h-9 rounded-xl text-xs" onClick={() => handleForwardToProcurement(request)}>شراء</Button>
-                    </div>
-                  )}
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="rounded-xl"
+                      onClick={() => setSelectedRequestId(request.id)}
+                    >
+                      <MessageSquare className="w-4 h-4 text-slate-400" />
+                    </Button>
+                    {request.status === 'Pending' && isAdmin && (
+                      <>
+                        <Button size="sm" className="bg-emerald-600 h-9 rounded-xl text-xs" onClick={() => handleApprove(request)}>موافقة</Button>
+                        <Button size="sm" variant="outline" className="text-orange-600 border-orange-200 h-9 rounded-xl text-xs" onClick={() => handleForwardToProcurement(request)}>شراء</Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
       </div>
+
+      {/* Comments Dialog */}
+      <Dialog open={!!selectedRequestId} onOpenChange={(open) => !open && setSelectedRequestId(null)}>
+        <DialogContent className="w-[95vw] max-w-[500px] rounded-3xl p-0 overflow-hidden" dir="rtl">
+          <DialogHeader className="p-6 pb-0 sr-only">
+            <DialogTitle>تعليقات الطلب</DialogTitle>
+            <DialogDescription>متابعة الملاحظات على طلب الصرف</DialogDescription>
+          </DialogHeader>
+          {selectedRequestId && <RequestComments requestId={selectedRequestId} />}
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
