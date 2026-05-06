@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -109,6 +110,7 @@ export function InventoryDashboard() {
   const [newProdQty, setNewProdQty] = useState(100);
   const [newProdUnit, setNewProdUnit] = useState('طن');
   const [newProdLocation, setNewProdLocation] = useState('loc-main');
+  const [formCategoryId, setFormCategoryId] = useState<string>('');
 
   // Automatic Anonymous Sign-in if not logged in
   useEffect(() => {
@@ -116,6 +118,15 @@ export function InventoryDashboard() {
       initiateAnonymousSignIn(auth);
     }
   }, [user, isUserLoading, auth]);
+
+  // Sync form category with active category when dialog opens
+  useEffect(() => {
+    if (isDialogOpen && activeCategoryId) {
+      setFormCategoryId(activeCategoryId);
+    } else if (isDialogOpen && !formCategoryId) {
+      setFormCategoryId('');
+    }
+  }, [isDialogOpen, activeCategoryId]);
 
   // Firebase Data - Categories
   const categoriesQuery = useMemoFirebase(() => {
@@ -147,13 +158,14 @@ export function InventoryDashboard() {
   };
 
   const handleGenerateAiSuggestions = async () => {
-    if (!activeCategory) {
+    const selectedCategory = categories?.find(c => c.id === formCategoryId);
+    if (!selectedCategory) {
       toast({ title: "تنبيه", description: "يرجى اختيار تصنيف أولاً لتوليد الاقتراحات" });
       return;
     }
     setIsAiLoading(true);
     try {
-      const result = await generateProductExamples({ categoryName: activeCategory.name });
+      const result = await generateProductExamples({ categoryName: selectedCategory.name });
       if (result.productExamples.length > 0) {
         setNewProdName(result.productExamples[0].name);
         setNewProdDesc(result.productExamples[0].description);
@@ -178,13 +190,17 @@ export function InventoryDashboard() {
   };
 
   const handleAddProduct = () => {
-    if (!newProdName || !activeCategoryId) {
-      toast({ title: "خطأ", description: "يرجى إدخال اسم الخامة واختيار التصنيف المناسب", variant: "destructive" });
+    if (!newProdName || !formCategoryId) {
+      toast({ 
+        title: "خطأ في البيانات", 
+        description: "يرجى التأكد من إدخال اسم الصنف واختيار التصنيف الصحيح من القائمة.", 
+        variant: "destructive" 
+      });
       return;
     }
     
     const prodId = Math.random().toString(36).substring(7);
-    const productRef = doc(firestore, 'categories', activeCategoryId, 'products', prodId);
+    const productRef = doc(firestore, 'categories', formCategoryId, 'products', prodId);
     
     setDocumentNonBlocking(productRef, {
       id: prodId,
@@ -192,7 +208,7 @@ export function InventoryDashboard() {
       description: newProdDesc,
       quantity: Number(newProdQty),
       unitOfMeasure: newProdUnit,
-      categoryId: activeCategoryId,
+      categoryId: formCategoryId,
       projectLocation: newProdLocation,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
@@ -200,7 +216,7 @@ export function InventoryDashboard() {
 
     toast({ 
       title: "تمت العملية بنجاح", 
-      description: "تمت إضافة الصنف الجديد إلى المخزون بنجاح.",
+      description: `تم إضافة ${newProdName} إلى المخزون بنجاح.`,
       variant: "default",
     });
 
@@ -208,6 +224,7 @@ export function InventoryDashboard() {
     setNewProdName('');
     setNewProdDesc('');
     setNewProdQty(100);
+    setFormCategoryId('');
     setIsDialogOpen(false);
   };
 
@@ -323,8 +340,8 @@ export function InventoryDashboard() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2 space-y-2 text-right">
                     <Label className="text-sm font-bold">التصنيف الرئيسي</Label>
-                    <Select onValueChange={setActiveCategoryId} value={activeCategoryId || ''}>
-                      <SelectTrigger className="rounded-xl border-primary/20">
+                    <Select onValueChange={setFormCategoryId} value={formCategoryId}>
+                      <SelectTrigger className="rounded-xl border-primary/20 bg-white">
                         <SelectValue placeholder="اختر تصنيف المادة" />
                       </SelectTrigger>
                       <SelectContent>
@@ -358,7 +375,7 @@ export function InventoryDashboard() {
                   <div className="space-y-2 text-right">
                     <Label className="text-sm font-bold">وحدة القياس</Label>
                     <Select onValueChange={setNewProdUnit} value={newProdUnit}>
-                      <SelectTrigger className="rounded-xl border-primary/20">
+                      <SelectTrigger className="rounded-xl border-primary/20 bg-white">
                         <SelectValue placeholder="اختر الوحدة" />
                       </SelectTrigger>
                       <SelectContent>
@@ -372,7 +389,7 @@ export function InventoryDashboard() {
                   <div className="md:col-span-2 space-y-2 text-right">
                     <Label className="text-sm font-bold">موقع التخزين الحالي</Label>
                     <Select onValueChange={setNewProdLocation} value={newProdLocation}>
-                      <SelectTrigger className="rounded-xl border-primary/20">
+                      <SelectTrigger className="rounded-xl border-primary/20 bg-white">
                         <SelectValue placeholder="اختر موقع المشروع" />
                       </SelectTrigger>
                       <SelectContent>
@@ -389,7 +406,7 @@ export function InventoryDashboard() {
                         variant="ghost" 
                         size="sm" 
                         onClick={handleGenerateAiSuggestions} 
-                        disabled={isAiLoading || !activeCategoryId} 
+                        disabled={isAiLoading || !formCategoryId} 
                         className="h-8 gap-2 text-xs text-emerald-600 hover:text-emerald-700 bg-emerald-50 rounded-lg"
                       >
                         {isAiLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
