@@ -24,23 +24,11 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      // استخدام الوظيفة غير المنعزلة التي تم توفيرها مسبقاً
       initiateEmailSignIn(auth, email, password);
-      // ملاحظة: بما أنها غير منعزلة، سننتظر قليلاً أو نعتمد على مراقب الحالة في التوجيه
-      // لكن لغرض تجربة المستخدم سنقوم بالتوجيه بعد تأخير بسيط أو نجاح العملية
-      toast({
-        title: "جاري التحقق",
-        description: "يتم الآن تسجيل دخولك إلى النظام...",
-      });
-      setTimeout(() => {
-        router.push('/');
-      }, 1500);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "خطأ في الدخول",
-        description: "يرجى التأكد من البريد الإلكتروني وكلمة المرور.",
-      });
+      toast({ title: "جاري التحقق", description: "يتم الآن تسجيل دخولك..." });
+      setTimeout(() => router.push('/'), 1500);
+    } catch (error) {
+      toast({ variant: "destructive", title: "خطأ في الدخول", description: "يرجى التأكد من البيانات." });
       setIsLoading(false);
     }
   };
@@ -61,49 +49,27 @@ export default function LoginPage() {
         <Card className="border-none shadow-2xl rounded-3xl overflow-hidden">
           <CardHeader className="bg-white pb-2">
             <CardTitle className="text-2xl font-bold text-center">تسجيل الدخول</CardTitle>
-            <CardDescription className="text-center">ادخل بياناتك للوصول لصلاحيات الإدارة</CardDescription>
+            <CardDescription className="text-center">ادخل بياناتك للوصول للنظام</CardDescription>
           </CardHeader>
           <CardContent className="bg-white p-8">
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-2 text-right">
                 <Label htmlFor="email">البريد الإلكتروني</Label>
-                <Input 
-                  id="email" 
-                  type="email" 
-                  placeholder="name@company.com" 
-                  required 
-                  className="rounded-xl h-12"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+                <Input id="email" type="email" placeholder="name@company.com" required className="rounded-xl h-12" value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-2 text-right">
-                <div className="flex justify-between">
-                  <Link href="#" className="text-xs text-primary hover:underline">نسيت كلمة المرور؟</Link>
-                  <Label htmlFor="password">كلمة المرور</Label>
-                </div>
-                <Input 
-                  id="password" 
-                  type="password" 
-                  required 
-                  className="rounded-xl h-12"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <Label htmlFor="password">كلمة المرور</Label>
+                <Input id="password" type="password" required className="rounded-xl h-12" value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              <Button 
-                type="submit" 
-                className="w-full h-12 rounded-xl text-lg font-bold bg-primary hover:bg-primary/90 transition-all"
-                disabled={isLoading}
-              >
+              <Button type="submit" className="w-full h-12 rounded-xl text-lg font-bold bg-primary" disabled={isLoading}>
                 {isLoading ? <Loader2 className="animate-spin" /> : 'دخول'}
               </Button>
             </form>
           </CardContent>
           <CardFooter className="bg-slate-50 border-t p-6 flex justify-center">
-            <Link href="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
+            <Link href="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
               <ArrowRight className="w-4 h-4" />
-              <span>العودة للوحة العرض (للقراءة فقط)</span>
+              <span>العودة للرئيسية</span>
             </Link>
           </CardFooter>
         </Card>

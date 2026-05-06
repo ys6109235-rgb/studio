@@ -4,9 +4,7 @@
 import React from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { 
-  Package, 
   ClipboardList, 
-  ShoppingBag, 
   AlertTriangle,
   ArrowUpRight,
   TrendingUp,
@@ -36,8 +34,7 @@ export default function Home() {
   const requestsQuery = useMemoFirebase(() => collection(firestore, 'requests'), [firestore]);
   const { data: requests } = useCollection(requestsQuery);
 
-  const lowStockThreshold = 10;
-  const lowStockItems = products?.filter(p => Number(p.quantity) <= (Number(p.minThreshold) || lowStockThreshold)) || [];
+  const lowStockItems = products?.filter(p => Number(p.quantity) <= (Number(p.minThreshold) || 10)) || [];
   const pendingRequests = requests?.filter(r => r.status === 'Pending') || [];
 
   const stats = [
@@ -49,12 +46,7 @@ export default function Home() {
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
+    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
   };
 
   const itemVariants = {
@@ -64,12 +56,7 @@ export default function Home() {
 
   return (
     <AppLayout>
-      <motion.div 
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="space-y-8"
-      >
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-8">
         <header className="flex items-center gap-4">
           <div className="bg-slate-900 p-3 rounded-2xl shadow-xl">
             <LayoutDashboard className="w-8 h-8 text-white" />
@@ -124,7 +111,7 @@ export default function Home() {
                     <div className="p-12 text-center text-slate-400 font-medium">المخزن بحالة جيدة، لا توجد نواقص</div>
                   ) : lowStockItems.slice(0, 5).map(item => (
                     <div key={item.id} className="p-6 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                      <div className="flex flex-col">
+                      <div className="flex flex-col text-right">
                         <span className="font-black text-slate-900">{item.name}</span>
                         <span className="text-xs text-slate-400 font-bold">الرصيد: {item.quantity} {item.unitOfMeasure}</span>
                       </div>
@@ -158,7 +145,7 @@ export default function Home() {
                     <div className="p-12 text-center text-slate-400 font-medium">لا توجد طلبات صرف حالياً</div>
                   ) : pendingRequests.slice(0, 5).map(req => (
                     <div key={req.id} className="p-6 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                      <div className="flex flex-col">
+                      <div className="flex flex-col text-right">
                         <span className="font-black text-slate-900">{req.productName}</span>
                         <span className="text-xs text-slate-400 font-bold">المشروع: {req.projectCode}</span>
                       </div>
