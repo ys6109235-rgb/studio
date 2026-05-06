@@ -9,6 +9,12 @@ export interface Product {
   quantity: number;
   categoryId: string;
   createdAt: number;
+  // الحقول الإضافية الجديدة
+  unitOfMeasure?: string;
+  projectLocation?: string;
+  supplierName?: string;
+  equipmentStatus?: string;
+  lastInspectionDate?: string;
 }
 
 export interface Category {
