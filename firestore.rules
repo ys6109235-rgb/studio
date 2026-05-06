@@ -3,69 +3,36 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * PARTVAULT SECURITY RULES
+     * قواعد حماية PARTVAULT - وضع التطوير
      * 
-     * CORE PHILOSOPHY:
-     * This ruleset implements a Global Role-Based Access Control (RBAC) model for a construction
-     * inventory system. It prioritizes "Authorization Independence," meaning the security of 
-     * sub-resources (Products) does not depend on data fetched from parent resources (Categories),
-     * ensuring high performance and atomic rule evaluation.
-     * 
-     * DATA STRUCTURE:
-     * - /categories/{categoryId}: Top-level collection for inventory groupings.
-     * - /categories/{categoryId}/products/{productId}: Subcollection for specific technical items.
-     * - /app_roles/inventory_manager/{uid}: A dedicated DBAC (Database Access Control) collection 
-     *   where the presence of a UID document grants administrative write access.
-     * 
-     * KEY SECURITY DECISIONS:
-     * - Read Access: Granted to all authenticated users (Engineers, Storekeepers).
-     * - Write Access: Strictly restricted to users whose UID exists in the 'inventory_manager' 
-     *   role collection.
-     * - Collection Groups: Explicitly allowed for 'products' to support cross-category listing.
+     * ملاحظة: تم فتح الصلاحيات للقراءة والكتابة للجميع بناءً على الطلب لتبسيط الوصول
+     * إلى بيانات المخزون (التصنيفات والمنتجات) من أي مكان دون الحاجة لتوثيق الهوية.
      */
-
-    // --- GLOBAL HELPER FUNCTIONS ---
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isInventoryManager() {
-      return isSignedIn() && exists(/databases/$(database)/documents/app_roles/inventory_manager/$(request.auth.uid));
-    }
-
-    function isExistingInventoryManager() {
-      return isInventoryManager() && resource != null;
-    }
-
-    // --- COLLECTION RULES ---
-
-    /**
-     * @description Supports 'collectionGroup' queries for products.
-     * Essential for the "All Items" view in the dashboard.
-     */
-    match /{path=**}/products/{productId} {
-      allow list: if isSignedIn();
-    }
 
     match /categories/{categoryId} {
-      allow get, list: if isSignedIn();
-      allow create: if isInventoryManager() && request.resource.data.id == categoryId;
-      allow update: if isExistingInventoryManager() && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingInventoryManager();
+      // السماح بالقراءة والكتابة للجميع لسهولة الوصول
+      allow read, write: if true;
 
       match /products/{productId} {
-        allow get, list: if isSignedIn();
-        allow create: if isInventoryManager() && request.resource.data.id == productId && request.resource.data.categoryId == categoryId;
-        allow update: if isExistingInventoryManager() && request.resource.data.id == resource.data.id && request.resource.data.categoryId == resource.data.categoryId;
-        allow delete: if isExistingInventoryManager();
+        // السماح بالقراءة والكتابة لجميع المنتجات داخل التصنيفات
+        allow read, write: if true;
       }
     }
 
+    /**
+     * @description دعم استعلامات المجموعات (Collection Group Queries) للمنتجات.
+     * ضروري لعرض "كافة الأصناف" في لوحة التحكم.
+     */
+    match /{path=**}/products/{productId} {
+      allow read, write: if true;
+    }
+
+    /**
+     * قواعد الأدوار - قراءة عامة وتقييد الكتابة
+     */
     match /app_roles/inventory_manager/{uid} {
-      allow get: if isSignedIn() && request.auth.uid == uid;
-      allow list: if false;
-      allow create, update, delete: if false;
+      allow read: if true;
+      allow write: if false;
     }
   }
 }
