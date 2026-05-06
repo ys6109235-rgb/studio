@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -64,14 +65,18 @@
   }
 }
 
-/* Custom scrollbar for better UI */
+/* Custom transitions and professional touches */
+.sidebar-link-active {
+  @apply bg-slate-800 text-emerald-400 border-r-4 border-emerald-400;
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   @apply bg-transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/30 transition-colors;
+  @apply bg-slate-300 rounded-full hover:bg-slate-400;
 }
