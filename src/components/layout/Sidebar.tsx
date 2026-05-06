@@ -1,0 +1,136 @@
+
+'use client';
+
+import React from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { 
+  Home, 
+  Package, 
+  ClipboardList, 
+  ShoppingBag, 
+  LogOut, 
+  LogIn,
+  Layers,
+  Construction,
+  Truck,
+  Zap,
+  ShieldCheck,
+  Settings,
+  Plus
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+
+const categoryIcons: Record<string, React.ReactNode> = {
+  Construction: <Construction className="w-4 h-4" />,
+  Truck: <Truck className="w-4 h-4" />,
+  Zap: <Zap className="w-4 h-4" />,
+  ShieldCheck: <ShieldCheck className="w-4 h-4" />,
+  Settings: <Settings className="w-4 h-4" />,
+};
+
+interface SidebarProps {
+  categories?: any[];
+  pendingRequestsCount?: number;
+}
+
+export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { user } = useUser();
+  const auth = useAuth();
+  const isAdmin = !!user && !user.isAnonymous;
+
+  const navItems = [
+    { name: 'الرئيسية', href: '/', icon: <Home className="w-5 h-5" /> },
+    { name: 'المخزن', href: '/inventory', icon: <Package className="w-5 h-5" /> },
+    { 
+      name: 'طلبات المهندسين', 
+      href: '/requests', 
+      icon: <ClipboardList className="w-5 h-5" />,
+      badge: pendingRequestsCount > 0 ? pendingRequestsCount : null,
+      adminOnly: true 
+    },
+    { name: 'المشتريات', href: '/purchases', icon: <ShoppingBag className="w-5 h-5" />, adminOnly: true },
+  ];
+
+  return (
+    <div className="flex flex-col h-full bg-slate-900 text-slate-100 p-6 shadow-2xl">
+      <div className="flex items-center gap-3 mb-10">
+        <div className="bg-primary text-white p-2 rounded-xl shadow-lg">
+          <Layers className="w-6 h-6" />
+        </div>
+        <h1 className="text-2xl font-black tracking-tight">PartVault</h1>
+      </div>
+
+      <nav className="flex flex-col gap-2 flex-1">
+        {navItems.map((item) => {
+          if (item.adminOnly && !isAdmin) return null;
+          const isActive = pathname === item.href;
+          return (
+            <Link key={item.href} href={item.href}>
+              <Button 
+                variant="ghost" 
+                className={cn(
+                  "w-full justify-start gap-3 h-12 rounded-xl transition-all duration-200",
+                  isActive ? "bg-primary text-white shadow-lg" : "hover:bg-slate-800 text-slate-400"
+                )}
+              >
+                {item.icon}
+                <span className="font-bold">{item.name}</span>
+                {item.badge && <Badge className="mr-auto bg-red-500">{item.badge}</Badge>}
+              </Button>
+            </Link>
+          );
+        })}
+
+        <div className="mt-8 pt-6 border-t border-slate-800">
+          <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-4 px-2">التصنيفات</p>
+          <div className="flex flex-col gap-1">
+            {categories?.map(cat => (
+              <Button 
+                key={cat.id}
+                variant="ghost" 
+                className="justify-start gap-3 h-10 rounded-xl text-xs text-slate-400 hover:text-white hover:bg-slate-800"
+                onClick={() => router.push(`/inventory?category=${cat.id}`)}
+              >
+                {categoryIcons[cat.icon] || <Package className="w-4 h-4" />}
+                <span>{cat.name}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      <div className="mt-auto pt-6 border-t border-slate-800">
+        {!isAdmin ? (
+          <Button 
+            variant="outline" 
+            className="w-full h-12 rounded-xl gap-2 text-white border-slate-700 bg-slate-800 hover:bg-slate-700" 
+            onClick={() => router.push('/login')}
+          >
+            <LogIn className="w-5 h-5" /> دخول الإدارة
+          </Button>
+        ) : (
+          <div className="space-y-3">
+             <div className="px-2">
+               <p className="text-[10px] text-slate-500 font-bold uppercase mb-1">المستخدم الحالي</p>
+               <p className="text-sm font-bold truncate text-emerald-400">{user?.email?.split('@')[0]}</p>
+             </div>
+             <Button 
+               variant="ghost" 
+               className="w-full h-12 rounded-xl gap-2 text-red-400 hover:bg-red-950/30" 
+               onClick={() => signOut(auth).then(() => router.push('/'))}
+             >
+               <LogOut className="w-5 h-5" /> خروج
+             </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
