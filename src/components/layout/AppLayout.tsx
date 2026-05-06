@@ -53,27 +53,32 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex font-body" dir="rtl">
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar - Hidden on Mobile */}
       <aside className="hidden lg:block w-72 h-screen sticky top-0 border-l border-slate-200 shadow-xl z-40">
         <Sidebar categories={categories || []} pendingRequestsCount={pendingRequestsCount} />
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b px-6 h-20 flex items-center justify-between">
-          <div className="lg:hidden">
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-xl"><Menu className="w-6 h-6" /></Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="p-0 w-72 border-none">
-                <SheetHeader className="sr-only">
-                  <SheetTitle>القائمة</SheetTitle>
-                  <SheetDescription>تصفح أقسام النظام</SheetDescription>
-                </SheetHeader>
-                <Sidebar categories={categories || []} pendingRequestsCount={pendingRequestsCount} />
-              </SheetContent>
-            </Sheet>
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b px-4 md:px-6 h-16 md:h-20 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="lg:hidden">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="rounded-xl">
+                    <Menu className="w-6 h-6" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="p-0 w-72 border-none">
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>القائمة</SheetTitle>
+                    <SheetDescription>تصفح أقسام النظام</SheetDescription>
+                  </SheetHeader>
+                  <Sidebar categories={categories || []} pendingRequestsCount={pendingRequestsCount} />
+                </SheetContent>
+              </Sheet>
+            </div>
+            <div className="lg:hidden font-black text-primary text-xl tracking-tight">PartVault</div>
           </div>
           
           <div className="flex-1 max-w-xl mx-4 hidden md:block">
@@ -86,18 +91,18 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
              <Button variant="ghost" size="icon" className="rounded-xl text-slate-500 relative">
                 <Bell className="w-5 h-5" />
                 {pendingRequestsCount > 0 && <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>}
              </Button>
              <Badge variant="outline" className="hidden sm:flex bg-primary/5 text-primary border-primary/10 h-10 px-4 rounded-xl gap-2">
-               <Activity className="w-4 h-4" /> المخزون: {products?.length || 0}
+               <Activity className="w-4 h-4" /> <span className="hidden md:inline">المخزون:</span> {products?.length || 0}
              </Badge>
           </div>
         </header>
 
-        <main className="p-4 md:p-8 lg:p-10 max-w-7xl mx-auto w-full flex-1">
+        <main className="p-4 md:p-8 lg:p-10 max-w-7xl mx-auto w-full flex-1 overflow-x-hidden">
           {children}
         </main>
       </div>

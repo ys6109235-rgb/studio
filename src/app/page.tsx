@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 export default function Home() {
   const firestore = useFirestore();
@@ -46,16 +47,16 @@ export default function Home() {
 
   return (
     <AppLayout>
-      <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500">
         <div>
-          <h1 className="text-4xl font-black text-slate-900 mb-2">نظرة عامة على النظام</h1>
-          <p className="text-slate-500 text-lg">إحصائيات وتحليلات مخزون PartVault اللحظية</p>
+          <h1 className="text-2xl md:text-4xl font-black text-slate-900 mb-2">نظرة عامة على النظام</h1>
+          <p className="text-slate-500 text-sm md:text-lg">إحصائيات وتحليلات مخزون PartVault اللحظية</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           {stats.map((stat, i) => (
             <Card key={i} className="border-none shadow-sm rounded-3xl overflow-hidden hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
+              <CardContent className="p-5 md:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className={cn("p-3 rounded-2xl", stat.color)}>
                     {stat.icon}
@@ -63,26 +64,26 @@ export default function Home() {
                   <Badge variant="outline" className="text-[10px] rounded-lg">آخر 24 ساعة</Badge>
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-slate-500 mb-1">{stat.title}</p>
-                  <p className="text-3xl font-black text-slate-900">{stat.value}</p>
+                  <p className="text-xs md:text-sm font-bold text-slate-500 mb-1">{stat.title}</p>
+                  <p className="text-2xl md:text-3xl font-black text-slate-900">{stat.value}</p>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
           <Card className="border-none shadow-sm rounded-3xl bg-white">
-            <CardHeader className="flex flex-row items-center justify-between p-8">
+            <CardHeader className="flex flex-row items-center justify-between p-6 md:p-8">
               <div className="space-y-1">
-                <CardTitle className="text-xl font-bold flex items-center gap-2">
+                <CardTitle className="text-lg md:text-xl font-bold flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-red-500" />
                   أصناف قاربت على النفاد
                 </CardTitle>
-                <CardDescription>تحتاج لمراجعة فورية من قسم المشتريات</CardDescription>
+                <CardDescription className="text-xs md:text-sm">تحتاج لمراجعة فورية من قسم المشتريات</CardDescription>
               </div>
               <Link href="/inventory">
-                <Button variant="ghost" size="sm" className="gap-2 text-primary font-bold">
+                <Button variant="ghost" size="sm" className="gap-2 text-primary font-bold hidden sm:flex">
                   عرض الكل <ArrowUpRight className="w-4 h-4" />
                 </Button>
               </Link>
@@ -92,12 +93,12 @@ export default function Home() {
                 {lowStockItems.length === 0 ? (
                   <p className="p-8 text-center text-slate-400">لا توجد نواقص حالياً</p>
                 ) : lowStockItems.slice(0, 5).map(item => (
-                  <div key={item.id} className="p-4 px-8 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                  <div key={item.id} className="p-4 md:px-8 flex items-center justify-between hover:bg-slate-50 transition-colors">
                     <div className="flex flex-col">
-                      <span className="font-bold text-slate-900">{item.name}</span>
-                      <span className="text-xs text-slate-400">الرصيد المتبقي: {item.quantity} {item.unitOfMeasure}</span>
+                      <span className="font-bold text-slate-900 text-sm md:text-base">{item.name}</span>
+                      <span className="text-[10px] md:text-xs text-slate-400">الرصيد: {item.quantity} {item.unitOfMeasure}</span>
                     </div>
-                    <Badge className="bg-red-100 text-red-600 border-none px-3">منخفض جداً</Badge>
+                    <Badge className="bg-red-100 text-red-600 border-none px-2 md:px-3 text-[10px] md:text-xs">منخفض</Badge>
                   </div>
                 ))}
               </div>
@@ -105,16 +106,16 @@ export default function Home() {
           </Card>
 
           <Card className="border-none shadow-sm rounded-3xl bg-white">
-            <CardHeader className="flex flex-row items-center justify-between p-8">
+            <CardHeader className="flex flex-row items-center justify-between p-6 md:p-8">
               <div className="space-y-1">
-                <CardTitle className="text-xl font-bold flex items-center gap-2">
+                <CardTitle className="text-lg md:text-xl font-bold flex items-center gap-2">
                   <ClipboardList className="w-5 h-5 text-blue-500" />
                   آخر طلبات الصرف
                 </CardTitle>
-                <CardDescription>الطلبات المقدمة من مهندسي المواقع</CardDescription>
+                <CardDescription className="text-xs md:text-sm">الطلبات المقدمة من المواقع</CardDescription>
               </div>
               <Link href="/requests">
-                <Button variant="ghost" size="sm" className="gap-2 text-primary font-bold">
+                <Button variant="ghost" size="sm" className="gap-2 text-primary font-bold hidden sm:flex">
                   إدارة الطلبات <ArrowUpRight className="w-4 h-4" />
                 </Button>
               </Link>
@@ -124,12 +125,12 @@ export default function Home() {
                 {pendingRequests.length === 0 ? (
                   <p className="p-8 text-center text-slate-400">لا توجد طلبات معلقة</p>
                 ) : pendingRequests.slice(0, 5).map(req => (
-                  <div key={req.id} className="p-4 px-8 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                  <div key={req.id} className="p-4 md:px-8 flex items-center justify-between hover:bg-slate-50 transition-colors">
                     <div className="flex flex-col">
-                      <span className="font-bold text-slate-900">{req.productName}</span>
-                      <span className="text-xs text-slate-400">كود المشروع: {req.projectCode}</span>
+                      <span className="font-bold text-slate-900 text-sm md:text-base">{req.productName}</span>
+                      <span className="text-[10px] md:text-xs text-slate-400">المشروع: {req.projectCode}</span>
                     </div>
-                    <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200">قيد المراجعة</Badge>
+                    <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200 text-[10px] md:text-xs">معلق</Badge>
                   </div>
                 ))}
               </div>
@@ -139,8 +140,4 @@ export default function Home() {
       </div>
     </AppLayout>
   );
-}
-
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(' ');
 }
