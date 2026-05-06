@@ -49,7 +49,6 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
   const auth = useAuth();
   const db = useFirestore();
 
-  // جلب بيانات ملف المستخدم للحصول على الدور (Role)
   const userDocRef = useMemoFirebase(() => user ? doc(db, 'users', user.uid) : null, [db, user]);
   const { data: userProfile } = useDoc(userDocRef);
 
@@ -87,7 +86,6 @@ export function Sidebar({ categories, pendingRequestsCount = 0 }: SidebarProps) 
         <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-4 px-2">القائمة الرئيسية</p>
         <div className="flex flex-col gap-2">
           {navItems.map((item) => {
-            // إظهار العنصر إذا كان متاحاً لهذا الدور
             if (item.roles && !item.roles.includes(userRole)) return null;
             
             const isActive = pathname === item.href;

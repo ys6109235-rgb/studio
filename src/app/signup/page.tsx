@@ -1,9 +1,9 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth, useFirestore, initiateEmailSignUp, useUser } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -13,6 +13,7 @@ import { Layers, Loader2, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 export default function SignupPage() {
   const [name, setName] = useState('');
@@ -23,39 +24,7 @@ export default function SignupPage() {
   const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
-  const { user } = useUser();
   const { toast } = useToast();
-
-  // تتبع حالة التسجيل لحفظ البيانات في Firestore بعد نجاح إنشاء الحساب
-  useEffect(() => {
-    if (user && isLoading) {
-      const saveUserProfile = async () => {
-        try {
-          await setDoc(doc(db, 'users', user.uid), {
-            uid: user.uid,
-            displayName: name,
-            email: user.email,
-            role: role,
-            createdAt: serverTimestamp()
-          });
-          
-          toast({ title: "تم إنشاء الحساب", description: "مرحباً بك في نظام PartVault" });
-          
-          // التوجيه بناءً على الدور
-          if (role === 'Engineer') router.push('/inventory');
-          else if (role === 'Storekeeper') router.push('/');
-          else if (role === 'Procurement') router.push('/purchases');
-          else router.push('/');
-          
-        } catch (error) {
-          console.error("Error saving profile:", error);
-        } finally {
-          setIsLoading(false);
-        }
-      };
-      saveUserProfile();
-    }
-  }, [user, isLoading, db, name, role, router, toast]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,10 +33,52 @@ export default function SignupPage() {
       return;
     }
     setIsLoading(true);
+    
     try {
-      initiateEmailSignUp(auth, email, password);
+      // 1. إنشاء الحساب في Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // 2. حفظ بيانات الملف الشخصي في Firestore
+      await setDoc(doc(db, 'users', user.uid), {
+        uid: user.uid,
+        displayName: name,
+        email: email,
+        role: role,
+        createdAt: serverTimestamp()
+      });
+
+      toast({ 
+        title: "تم إنشاء الحساب بنجاح", 
+        description: `مرحباً بك ${name} في نظام PartVault` 
+      });
+
+      // 3. التوجيه بناءً على الدور
+      if (role === 'Engineer') {
+        router.push('/inventory');
+      } else if (role === 'Procurement') {
+        router.push('/purchases');
+      } else {
+        router.push('/');
+      }
+
     } catch (error: any) {
-      toast({ variant: "destructive", title: "خطأ في التسجيل", description: error.message });
+      console.error("Signup error:", error);
+      let errorMessage = "حدث خطأ غير متوقع أثناء التسجيل.";
+      
+      if (error.code === 'auth/email-already-in-use') {
+        errorMessage = "هذا البريد الإلكتروني مستخدم بالفعل من قبل حساب آخر.";
+      } else if (error.code === 'auth/weak-password') {
+        errorMessage = "كلمة المرور ضعيفة جداً، يرجى استخدام 6 أحرف على الأقل.";
+      } else if (error.code === 'auth/invalid-email') {
+        errorMessage = "البريد الإلكتروني المدخل غير صحيح.";
+      }
+      
+      toast({ 
+        variant: "destructive", 
+        title: "فشل التسجيل", 
+        description: errorMessage 
+      });
       setIsLoading(false);
     }
   };
@@ -101,6 +112,7 @@ export default function SignupPage() {
                   className="rounded-xl h-11"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2 text-right">
@@ -113,6 +125,7 @@ export default function SignupPage() {
                   className="rounded-xl h-11"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2 text-right">
@@ -124,11 +137,12 @@ export default function SignupPage() {
                   className="rounded-xl h-11"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={isLoading}
                 />
               </div>
               <div className="space-y-2 text-right">
                 <Label htmlFor="role">المسمى الوظيفي / الدور</Label>
-                <Select value={role} onValueChange={setRole}>
+                <Select value={role} onValueChange={setRole} disabled={isLoading}>
                   <SelectTrigger className="h-11 rounded-xl">
                     <SelectValue placeholder="اختر تخصصك" />
                   </SelectTrigger>
