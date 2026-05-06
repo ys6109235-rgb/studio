@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -86,9 +85,10 @@ const UNITS = [
 ];
 
 const DEFAULT_CATEGORIES = [
-  { id: 'cat-base', name: 'مواد البناء الأساسية', icon: 'Construction', description: 'الأسمنت، الحديد، الطوب والخرسانة' },
-  { id: 'cat-equip', name: 'المعدات الثقيلة', icon: 'Truck', description: 'الرافعات، الجرافات والمولدات' },
-  { id: 'cat-elec', name: 'الأدوات الكهربائية', icon: 'Zap', description: 'الكابلات، المحولات والتمديدات' },
+  { id: 'cat-base', name: 'مواد بناء أساسية', icon: 'Construction', description: 'الأسمنت، الحديد، الطوب والخرسانة' },
+  { id: 'cat-equip', name: 'معدات ثقيلة', icon: 'Truck', description: 'الرافعات، الجرافات والمولدات' },
+  { id: 'cat-elec', name: 'أدوات كهربائية', icon: 'Zap', description: 'الكابلات، المحولات والتمديدات' },
+  { id: 'cat-parts', name: 'قطع غيار', icon: 'Settings', description: 'قطع غيار المعدات والآلات الميكانيكية' },
 ];
 
 const LOW_STOCK_THRESHOLD = 10;
@@ -123,8 +123,6 @@ export function InventoryDashboard() {
   useEffect(() => {
     if (isDialogOpen && activeCategoryId) {
       setFormCategoryId(activeCategoryId);
-    } else if (isDialogOpen && !formCategoryId) {
-      setFormCategoryId('');
     }
   }, [isDialogOpen, activeCategoryId]);
 
@@ -193,7 +191,7 @@ export function InventoryDashboard() {
     if (!newProdName || !formCategoryId) {
       toast({ 
         title: "خطأ في البيانات", 
-        description: "يرجى التأكد من إدخال اسم الصنف واختيار التصنيف الصحيح من القائمة.", 
+        description: "يرجى التأكد من إدخال اسم الصنف واختيار التصنيف الصحيح من القائمة المنسدلة.", 
         variant: "destructive" 
       });
       return;
@@ -287,9 +285,9 @@ export function InventoryDashboard() {
           ))}
 
           {(!categories || categories.length === 0) && !isCatsLoading && (
-            <Button variant="outline" className="mt-4 gap-2 border-dashed" onClick={handleSeedData}>
+            <Button variant="outline" className="mt-4 gap-2 border-dashed border-primary/30 text-primary" onClick={handleSeedData}>
               <Database className="w-4 h-4" />
-              تهيئة النظام الأساسي
+              تهيئة التصنيفات الأساسية
             </Button>
           )}
         </nav>
@@ -342,9 +340,10 @@ export function InventoryDashboard() {
                     <Label className="text-sm font-bold">التصنيف الرئيسي</Label>
                     <Select onValueChange={setFormCategoryId} value={formCategoryId}>
                       <SelectTrigger className="rounded-xl border-primary/20 bg-white">
-                        <SelectValue placeholder="اختر تصنيف المادة" />
+                        <SelectValue placeholder="اختر تصنيف المادة من القائمة" />
                       </SelectTrigger>
                       <SelectContent>
+                        {categories?.length === 0 && <div className="p-2 text-xs text-center text-muted-foreground">لا توجد تصنيفات، يرجى تهيئة النظام</div>}
                         {categories?.map(cat => (
                           <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                         ))}
